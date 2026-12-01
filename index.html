@@ -7598,6 +7598,9 @@ async function gateLogin() {
 function logout(reason) { const u = curUser(); if (u) auditLog(reason || 'Cerró sesión', u); setSess(null); GATE.uid = reason && u ? u.id : null; closeModal(); render(); }
 function renderUserChip() {
   const b = $('#uChip'); if (!b) return; const u = usersOn() ? curUser() : null;
+  if (!u && SBC && SBX.sess && SBX.company) {  // sin usuarios internos: el botón de arriba abre la cuenta (planes, panel, cerrar sesión)
+    b.style.display = ''; b.innerHTML = `<i class="av" style="font-style:normal">${esc((SBX.sess.user.email || '?').slice(0, 1).toUpperCase())}</i><span><b>Mi cuenta</b><small>Planes · cerrar sesión</small></span>`;
+    b.onclick = acctMenu; b.title = 'Mi cuenta · cerrar sesión'; return; }
   if (!u) { b.style.display = 'none'; return; }
   b.style.display = ''; b.innerHTML = `<i class="av" style="font-style:normal">${esc(initials(u.name))}</i><span><b>${esc(u.name)}</b><small>${esc(roleOf(u).name)}</small></span>`;
   b.onclick = () => {
