@@ -3,8 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CONTROL COMERCIAL · Sistema</title>
+<title>CONTROL COMERCIAL</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#16365c">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Control Comercial">
 <meta name="robots" content="noindex">
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -889,12 +898,27 @@ async function sbBoot() {
   try { await sbAfterLogin(); } catch (e) { if (e.code === 'revoked' || /JWT|token/i.test(e.message)) { sbSessSave(null); ACCT.mode = 'login'; acctShow(); } else { toast(e.message, true); ACCT.mode = 'company'; acctShow(); } }
 }
 
+/* ---- Instalar como app (celular y computadora) ---- */
+let PWA_PROMPT = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); PWA_PROMPT = e; });
+window.addEventListener('appinstalled', () => { PWA_PROMPT = null; toast('App instalada. Ya la encuentra con su ícono.'); });
+const pwaInstalled = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function pwaInstall() {
+  if (PWA_PROMPT) { PWA_PROMPT.prompt(); try { await PWA_PROMPT.userChoice; } catch (e) { } PWA_PROMPT = null; return; }
+  openModal(`<div class="mh"><h2>Instalar la app</h2><button class="x" data-close>×</button></div><div class="mbody">
+    ${isIOS() ? '<p style="margin-top:0">En iPhone o iPad, desde <b>Safari</b>:</p><ol><li>Toque el botón <b>Compartir</b> (el cuadro con la flecha hacia arriba).</li><li>Elija <b>Agregar a inicio</b>.</li><li>Toque <b>Agregar</b>.</li></ol>'
+    : '<p style="margin-top:0">En Chrome o Edge:</p><ol><li>Abra el menú <b>⋮</b> del navegador.</li><li>Elija <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.</li></ol>'}
+    <p class="sub">Queda con su ícono, se abre en pantalla completa y entra directo a su empresa.</p></div><div class="mf"><button class="btn p" data-close>Entendido</button></div>`, true);
+  bindClose();
+}
 function acctButtons(box) {
   if (!SBC || !SBX.sess || !box) return; const d = document.createElement('div'); d.style.cssText = 'display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)';
-  d.innerHTML = `<div class="sub">Cuenta: <b>${esc(SBX.sess.user.email)}</b></div>${SBX.admin ? '<a class="btn" href="#plataforma" id="acPlat">Panel de plataforma</a>' : ''}${SBX.companies.length > 1 ? '<button class="btn" id="acSwCo">Cambiar de empresa</button>' : ''}<button class="btn" id="acAddCo">Agregar otra empresa</button><button class="btn" id="acPwd">Cambiar contraseña</button><button class="btn d" id="acLogout">Cerrar sesión de la cuenta</button>`;
+  d.innerHTML = `<div class="sub">Cuenta: <b>${esc(SBX.sess.user.email)}</b></div>${SBX.admin ? '<a class="btn" href="#plataforma" id="acPlat">Panel de plataforma</a>' : ''}${SBX.companies.length > 1 ? '<button class="btn" id="acSwCo">Cambiar de empresa</button>' : ''}<button class="btn" id="acAddCo">Agregar otra empresa</button>${pwaInstalled() ? '' : '<button class="btn" id="acInst">Instalar app en este equipo</button>'}<button class="btn" id="acPwd">Cambiar contraseña</button><button class="btn d" id="acLogout">Cerrar sesión de la cuenta</button>`;
   box.appendChild(d); const pl = d.querySelector('#acPlat'); if (pl) pl.onclick = () => closeModal();
   const sc = d.querySelector('#acSwCo'); if (sc) sc.onclick = () => { LS.removeItem('cc_sb_company'); location.hash = ''; location.reload(); };
   d.querySelector('#acLogout').onclick = sbLogout;
+  const ins = d.querySelector('#acInst'); if (ins) ins.onclick = () => { closeModal(); pwaInstall(); };
   d.querySelector('#acPwd').onclick = () => { closeModal(); ACCT.mode = 'reset'; acctShow(); const g = $('#acct'); const x = document.createElement('p'); x.className = 'sub'; x.style.cssText = 'text-align:center;margin:10px 0 0'; x.innerHTML = '<a href="javascript:void 0">Cancelar</a>'; g.querySelector('.gcard').appendChild(x); x.querySelector('a').onclick = () => g.remove(); };
   d.querySelector('#acAddCo').onclick = async () => { closeModal(); try { await sbLoadCompanies(); } catch (e) { } ACCT.mode = 'company'; acctShow(); const g = $('#acct'); if (g && !g.querySelector('#acBack')) { const x = document.createElement('p'); x.className = 'sub'; x.style.cssText = 'text-align:center;margin:10px 0 0'; x.innerHTML = '<a href="javascript:void 0" id="acBack">← Volver a ' + esc(SBX.company.name) + '</a>'; g.querySelector('.gcard').appendChild(x); x.querySelector('a').onclick = () => g.remove(); } };
 }
