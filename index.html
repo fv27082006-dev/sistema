@@ -240,6 +240,15 @@ nav a.sub.on{background:rgba(42,120,214,.22);color:#fff}
 .tb-right{margin-left:auto;display:flex;align-items:center;gap:12px}
 .bellwrap{position:relative}
 .acctlink{display:block;width:calc(100% - 20px);margin:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#dfe7f2;text-align:left;font:inherit;cursor:pointer}.acctlink span{display:block;font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acctlink small{display:block;opacity:.7;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acctlink:hover{background:rgba(255,255,255,.12)}
+.scanwrap{position:fixed;inset:0;z-index:95;background:#0d1b2c;color:#fff;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));gap:10px;overflow:auto}
+.scanhd{display:flex;justify-content:space-between;align-items:center;gap:10px}.scanhd .x{background:rgba(255,255,255,.12);color:#fff;border:0;width:38px;height:38px;border-radius:10px;font-size:22px;cursor:pointer}
+.scanvid{position:relative;flex:1;min-height:220px;max-height:58vh;border-radius:16px;overflow:hidden;background:#000}.scanvid video{width:100%;height:100%;object-fit:cover;display:block}
+.scanframe{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.scanframe i{width:78%;max-width:420px;height:34%;border:3px solid rgba(255,255,255,.9);border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
+.scanmsg{background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.35;min-height:44px}.scanmsg.ok{background:rgba(26,138,92,.45);color:#fff}.scanmsg.ok b{color:#fff}.scanwrap [hidden]{display:none!important}.scanft .btn:not(.p){color:#1f2a37;background:#fff}.scanwrap .scanpanel .btn:not(.p){color:#1f2a37}.scanmsg.bad{background:rgba(194,53,43,.4)}.scanmsg .muted{color:#c9d6e6}
+.scanpanel:empty{display:none}.scanpanel{background:#fff;color:#1f2a37;border-radius:12px;padding:12px}.scanft{display:flex;gap:8px;flex-wrap:wrap}.scanft .btn{flex:1;justify-content:center;min-width:110px}
+.scanmode{display:flex;background:rgba(255,255,255,.1);border-radius:10px;padding:3px}.scanmode button{flex:1;border:0;background:transparent;color:#dfe7f2;padding:8px;border-radius:8px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}.scanmode button.on{background:#fff;color:#16365c}
+.qpph{width:64px;height:64px;border-radius:10px;border:1px dashed #cfd6df;display:grid;place-items:center;font-size:11px;color:#8a94a3;overflow:hidden}.qpph img{width:100%;height:100%;object-fit:cover}
+.scanbtn{border:0;background:#16365c;color:#fff;width:38px;height:34px;border-radius:9px;display:grid;place-items:center;cursor:pointer;flex:none;margin-left:6px}.scanbtn svg{width:20px;height:20px}
 .uchip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer;font:inherit;font-size:13px;max-width:220px}.uchip .av{width:28px;height:28px;border-radius:50%;background:#e8eef7;color:#24476e;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}.uchip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;line-height:1.15}.uchip small{display:block;color:var(--muted);font-size:11px}@media(max-width:700px){.uchip span{display:none}.uchip{padding:3px}}
 .gate{position:fixed;inset:0;z-index:45;background:linear-gradient(160deg,#eef3f9,#f8f9fb);display:grid;place-items:center;padding:16px;overflow:auto}.gcard{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 50px rgba(20,40,70,.12);padding:28px;width:100%;max-width:420px}.gcard h2{margin:12px 0 4px;font-size:20px}.gusers{display:grid;gap:8px;margin-top:16px}.gusers button{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer;text-align:left}.gusers button:hover{border-color:#9fb6d3;background:#f6f9fd}.gusers button small{display:block;color:var(--muted);font-size:12px}.gusers .av{width:36px;height:36px;border-radius:50%;background:#e8eef7;color:#24476e;display:grid;place-items:center;font-weight:700;flex:none}.gpin{font-size:24px;letter-spacing:8px;text-align:center}.glogo{max-height:56px;max-width:200px;object-fit:contain;display:block}.permtab td,.permtab th{padding:6px 8px}.permtab select{min-width:130px}#view.ro .btn.p,#view.ro .btn.d{display:none!important}
 .cobox{border-left:1px solid var(--line);padding-left:14px;line-height:1.25;max-width:240px}
@@ -1057,6 +1066,8 @@ Object.assign(ICONS, {
   sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'
 });
 ICONS.inicio = ICONS.grid;
+ICONS.cam = '<path d="M3 8.5h3.2L8 6h8l1.8 2.5H21V19H3z"/><circle cx="12" cy="13" r="3.6"/>';
+ICONS.scan = '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/>';
 setTimeout(() => { const b = document.getElementById('backBtn'); if (b) b.onclick = goBack; }, 0);
 ICONS.usuarios = '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>';
 // Los 14 módulos (Proveedores independiente, a pedido del usuario). ready=false: se construyen en fases siguientes.
@@ -1648,7 +1659,7 @@ VIEW_FN.pos = (el) => {
   </div>
   <div class="pos ${posStd() ? 'std' : ''}">
     <section style="min-width:0">
-      <div class="psearch">${svg('box')}<input id="posSearch" placeholder="Escanee o escriba código de barras, SKU o descripción (F2)" autocomplete="off" value="${esc(POS.query)}" aria-label="Buscar producto"><span class="muted hide-m">Cantidad × código: <b>12*código</b></span></div>
+      <div class="psearch">${svg('box')}<input id="posSearch" placeholder="Escanee o escriba código de barras, SKU o descripción (F2)" autocomplete="off" value="${esc(POS.query)}" aria-label="Buscar producto"><span class="muted hide-m">Cantidad × código: <b>12*código</b></span><button type="button" class="scanbtn" id="posScan" title="Escanear con la cámara" aria-label="Escanear con la cámara">${svg('cam')}</button></div>
       ${posStd() ? `<div class="psug" id="psug" role="listbox" hidden></div><div class="card stdbox" id="stdLines"></div>` : `<div class="pcats" id="pcats"></div>
       <div class="plist" id="plist"></div>`}
       <div class="pkeys hide-m"><span><b>F2</b> buscar</span><span><b>F3</b> cliente</span><span><b>F4</b> cantidad</span><span><b>F5</b> descuento</span><span><b>F6</b> suspender</span><span><b>F7</b> recuperar</span><span><b>F8</b> ventas</span><span><b>F9</b> cobrar</span><span><b>Esc</b> cancelar venta</span></div>
@@ -1670,6 +1681,7 @@ VIEW_FN.pos = (el) => {
     else { POS.query = code; const list = filteredProducts(); if (list.length === 1) done(list[0], unitsOf(list[0])[0]); else toast(list.length ? 'Hay varios productos con ese texto: elija uno de la lista.' : 'No se encontró un producto con ese código.', true); }
   };
   const pw = $('#posWh'); if (pw) pw.onchange = () => { POS.wh = pw.value; renderProductGrid(); renderCart(); };
+  $('#posScan').onclick = posScan;
   $('#posCash').onclick = cashPanel; $('#posPrev').onclick = previousSales; $('#posHold').onclick = recoverDialog; $('#posTerm').onclick = terminalDialog;
   el.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { LS.setItem('cc_pos_mode', b.dataset.pm); POS.query = ''; render(); });
   if (posStd()) inp.onblur = () => setTimeout(() => { const g = $('#psug'); if (g && document.activeElement !== inp) g.hidden = true; }, 150);
@@ -3656,7 +3668,7 @@ function productForm(id) {
           <label class="btn sm" style="margin-top:6px;cursor:pointer">Foto<input type="file" id="f_photo" accept="image/*" style="display:none"></label>${photo ? ' <button class="btn sm d" id="rmPhoto">Quitar</button>' : ''}</div>
         <div class="form" style="flex:1;min-width:260px">
           <div><label class="f">Código interno *</label><input class="in" id="f_sku" value="${esc(p.sku)}" placeholder="Se genera si lo deja vacío"></div>
-          <div><label class="f">Código de barras</label><input class="in" id="f_bar" value="${esc(p.barcode)}"></div>
+          <div><label class="f">Código de barras</label><div style="display:flex;gap:6px"><input class="in" id="f_bar" value="${esc(p.barcode)}" style="flex:1"><button type="button" class="btn" id="f_barScan" title="Leer con la cámara" aria-label="Leer código con la cámara" style="padding:0 10px">${svg('cam')}</button></div></div>
           <div style="grid-column:1/-1"><label class="f">Nombre *</label><input class="in" id="f_name" value="${esc(p.name)}" autofocus></div>
           <div style="grid-column:1/-1"><label class="f">Descripción</label><input class="in" id="f_desc" value="${esc(p.description)}"></div>
           <div><label class="f">Tipo</label><select class="in" id="f_kind">${opt([['goods', 'Producto inventariable'], ['service', 'Servicio']], p.kind)}</select></div>
@@ -3773,6 +3785,7 @@ function productForm(id) {
     };
     live();
     m.querySelectorAll('#f_price,#f_pp,#f_incl,#f_tax,#f_unit,[data-uf],[data-up],[data-ul]').forEach(i => { i.addEventListener('input', live); i.addEventListener('change', live); });
+    const bs = $('#f_barScan'); if (bs) bs.onclick = () => { sync(); openScanner({ title: 'Leer código de barras', continuous: false, hint: 'Apunte al código de barras del producto', async onCode(code, api) { const f = findByCode(code); if (f && f.p.id !== p.id) { scanBeep(false); api.msg(`Ese código ya es de <b>${esc(f.p.name)}</b>.`, 'bad'); return; } scanBeep(true); p.barcode = code; closeScanner(); draw(); toast('Código leído: ' + code); } }); };
     $('#f_photo').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { sync(); photo = await resizePhoto(f); draw(); } catch (err) { toast('No se pudo leer la imagen.', true); } };
     const rp = $('#rmPhoto'); if (rp) rp.onclick = () => { sync(); photo = ''; draw(); };
     const askNew = (sel, label, apply) => { $(sel).onchange = async (e) => {
@@ -4379,7 +4392,7 @@ VIEW_FN.conteo = (el) => {
   const vd = r2(counted.reduce((a, l) => { const p = S.products.get(l.productId); const cost = p ? effectiveCost(p) : null; const d = diffOf(l); return a + (cost == null || d == null ? 0 : d * cost); }, 0));
   el.innerHTML = `<div style="margin-bottom:10px"><a href="#inventario" class="muted" style="text-decoration:none;font-weight:600">← Inventario</a></div>
   <div class="card pad row" style="justify-content:space-between"><div><h1 style="font-size:20px">Conteo ${esc(c.number)} · ${esc(c.wh)}</h1><div class="sub">${esc(c.category || 'Todos los productos')} · iniciado ${fdt(c.createdAt)} · ${counted.length} de ${c.lines.length} contados</div></div>
-    <div class="row">${open ? '<button class="btn d" id="cnCancel">Cancelar conteo</button><button class="btn" id="cnSave">Guardar avance</button><button class="btn p" id="cnApply">Aplicar ajustes</button>' : `<span class="pill ${c.status === 'applied' ? 'g' : 'n'}">${c.status === 'applied' ? 'Aplicado ' + fdt(c.appliedAt) : 'Cancelado'}</span>`}<button class="btn" id="cnXls">${svg('doc')} Excel</button></div></div>
+    <div class="row">${open ? '<button class="btn p" id="cnScan" title="Contar escaneando con la cámara">' + svg('scan') + ' Escanear</button><button class="btn d" id="cnCancel">Cancelar conteo</button><button class="btn" id="cnSave">Guardar avance</button><button class="btn p" id="cnApply">Aplicar ajustes</button>' : `<span class="pill ${c.status === 'applied' ? 'g' : 'n'}">${c.status === 'applied' ? 'Aplicado ' + fdt(c.appliedAt) : 'Cancelado'}</span>`}<button class="btn" id="cnXls">${svg('doc')} Excel</button></div></div>
   <div class="k4" style="margin-top:14px"><div class="card"><div class="l">Contados</div><div class="v">${counted.length} / ${c.lines.length}</div></div>
     <div class="card"><div class="l">Con diferencia</div><div class="v">${counted.filter(l => Math.abs(diffOf(l)) > 1e-9).length}</div></div>
     <div class="card"><div class="l">Diferencia en valor</div><div class="v" style="color:${vd < 0 ? 'var(--bad)' : 'inherit'}">${L(open ? vd : c.valueDiff || 0)}</div><div class="h">A costo promedio</div></div>
@@ -4395,6 +4408,7 @@ VIEW_FN.conteo = (el) => {
   el.querySelectorAll('[data-cnt]').forEach(inp => inp.oninput = () => { const v = inp.value.replace(',', '.').trim(); const td = el.querySelector(`[data-d="${inp.dataset.cnt}"]`); const l = c.lines[Number(inp.dataset.cnt)];
     if (v === '' || isNaN(Number(v))) { td.textContent = '—'; return; } const d = r4(Number(v) - whStock(l.productId, c.wh)); td.innerHTML = Math.abs(d) < 1e-9 ? '<span class="pill g">OK</span>' : `<b style="color:${d > 0 ? '#1a8a5c' : '#c2352b'}">${d > 0 ? '+' : ''}${qfmt(d)}</b>`; });
   const on = (s, f) => { const b = $(s); if (b) b.onclick = f; };
+  on('#cnScan', async () => { const x = syncC(clone(S.counts.find(z => z.id === id))); if (x.lines.some(l => l.counted !== '' && (isNaN(l.counted) || l.counted < 0))) return toast('Hay cantidades no válidas.', true); try { await put('counts', x); } catch (e) { return toast(e.message, true); } countScan(id); });
   on('#cnSave', async () => { const x = syncC(clone(c)); if (x.lines.some(l => l.counted !== '' && (isNaN(l.counted) || l.counted < 0))) return toast('Hay cantidades no válidas.', true); try { await put('counts', x); toast('Avance guardado'); render(); } catch (e) { toast(e.message, true); } });
   on('#cnCancel', () => confirmBox('Cancelar ' + c.number, 'El conteo se descarta sin tocar las existencias.', 'Cancelar conteo', async (reason) => { const x = clone(c); x.status = 'cancelled'; x.cancelReason = reason; await put('counts', x); toast('Conteo cancelado'); render(); }, true));
   on('#cnApply', () => {
@@ -7778,6 +7792,181 @@ function bkSection() {
 function bkBind() {
   const a = $('#bkDl'); if (!a) return; a.onclick = bkDownload; $('#bkXls').onclick = bkExcel;
   $('#bkFile').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) bkRestoreFile(f); };
+}
+
+/* ======================= ESCÁNER CON LA CÁMARA ======================= */
+// Lee códigos de barras con la cámara del celular. Usa el lector del navegador (Android/Chrome) y, si no existe (iPhone), ZXing.
+const SCAN = { el: null, stream: null, timer: null, zx: null, last: '', lastAt: 0, paused: false, busy: false, opts: null };
+const SCAN_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'itf', 'codabar', 'qr_code', 'data_matrix'];
+async function scanDecoder() {
+  if ('BarcodeDetector' in window) {
+    try { const f = await window.BarcodeDetector.getSupportedFormats(); const use = (f || []).filter(x => SCAN_FORMATS.includes(x)); if (use.length) return { kind: 'native', det: new window.BarcodeDetector({ formats: use }) }; } catch (e) { }
+  }
+  for (const u of ['https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.0/+esm', 'https://esm.sh/@zxing/browser@0.2.0']) { try { const m = await import(u); if (m && m.BrowserMultiFormatReader) return { kind: 'zxing', m }; } catch (e) { } }
+  return null;
+}
+function scanBeep(ok = true) {
+  try { navigator.vibrate && navigator.vibrate(ok ? 70 : [60, 60, 60]); } catch (e) { }
+  try { const A = window.AudioContext || window.webkitAudioContext; SCAN.ac = SCAN.ac || new A(); const o = SCAN.ac.createOscillator(), g = SCAN.ac.createGain(); o.frequency.value = ok ? 1250 : 330; g.gain.value = 0.08; o.connect(g); g.connect(SCAN.ac.destination); o.start(); o.stop(SCAN.ac.currentTime + (ok ? 0.09 : 0.25)); } catch (e) { }
+}
+function scanApi() {
+  return {
+    pause() { SCAN.paused = true; }, resume() { SCAN.paused = false; SCAN.last = ''; const p = $('#scPanel'); if (p) p.innerHTML = ''; },
+    msg(html, kind) { const m = $('#scMsg'); if (m) { m.innerHTML = html; m.className = 'scanmsg ' + (kind || ''); } },
+    panel(html) { const p = $('#scPanel'); if (p) p.innerHTML = html; return p; },
+    close: closeScanner,
+    frame(max = 360) { const v = $('#scVid'); if (!v || !v.videoWidth) return ''; const k = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight)); const cv = document.createElement('canvas'); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k); cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', 0.8); }
+  };
+}
+async function scanHandle(code) {
+  code = String(code || '').trim(); if (!code || SCAN.paused || SCAN.busy) return;
+  const now = Date.now(); if (code === SCAN.last && now - SCAN.lastAt < 2200) return;
+  SCAN.last = code; SCAN.lastAt = now; SCAN.busy = true;
+  try { await SCAN.opts.onCode(code, scanApi()); } catch (e) { scanBeep(false); scanApi().msg(esc(e.message), 'bad'); }
+  SCAN.busy = false;
+}
+async function openScanner(opts) {
+  closeScanner(); SCAN.opts = opts; SCAN.paused = false; SCAN.last = '';
+  const el = document.createElement('div'); el.id = 'scan'; el.className = 'scanwrap'; SCAN.el = el;
+  el.innerHTML = `<div class="scanhd"><div><b>${esc(opts.title || 'Escanear código')}</b>${opts.sub ? `<div class="sub" style="color:#c9d6e6">${esc(opts.sub)}</div>` : ''}</div><button class="x" id="scX" aria-label="Cerrar">×</button></div>
+    ${opts.top || ''}
+    <div class="scanvid"><video id="scVid" playsinline muted autoplay></video><div class="scanframe"><i></i></div></div>
+    <div class="scanmsg" id="scMsg">Iniciando cámara…</div>
+    <div class="scanpanel" id="scPanel"></div>
+    <div class="scanft"><button class="btn" id="scMan">Escribir código</button><button class="btn" id="scTorch" hidden>Linterna</button><button class="btn p" id="scDone">${opts.continuous === false ? 'Cancelar' : 'Terminar'}</button></div>`;
+  document.body.appendChild(el);
+  $('#scX').onclick = closeScanner; $('#scDone').onclick = closeScanner;
+  $('#scMan').onclick = () => { const api = scanApi(); api.pause(); const p = api.panel(`<div class="row" style="gap:8px"><input class="in" id="scCode" placeholder="Código de barras" inputmode="numeric" autocomplete="off" style="flex:1"><button class="btn p" id="scCodeOk">Aceptar</button><button class="btn" id="scCodeNo">Cancelar</button></div>`);
+    const i = $('#scCode'); i.focus(); const go = async () => { const v = i.value.trim(); if (!v) return; api.resume(); SCAN.last = ''; await scanHandle(v); };
+    $('#scCodeOk').onclick = go; i.onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('#scCodeNo').onclick = () => api.resume(); };
+  if (opts.bind) opts.bind(scanApi());
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { scanApi().msg('Este navegador no permite usar la cámara aquí. Use "Escribir código" o un lector Bluetooth.', 'bad'); return; }
+  try {
+    SCAN.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  } catch (e) {
+    scanApi().msg(/NotAllowed|Permission/i.test(e.name + e.message) ? 'No hay permiso para la cámara. Permítalo en el candado de la barra de direcciones y vuelva a intentar, o use "Escribir código".' : 'No se encontró una cámara. Use "Escribir código" o un lector Bluetooth.', 'bad'); return;
+  }
+  if (!SCAN.el) { SCAN.stream.getTracks().forEach(t => t.stop()); return; }
+  const v = $('#scVid'); v.srcObject = SCAN.stream; try { await v.play(); } catch (e) { }
+  const track = SCAN.stream.getVideoTracks()[0];
+  try { const cap = track.getCapabilities ? track.getCapabilities() : {}; if (cap.torch) { const b = $('#scTorch'); b.hidden = false; let on = false; b.onclick = async () => { on = !on; try { await track.applyConstraints({ advanced: [{ torch: on }] }); b.classList.toggle('p', on); } catch (e) { } }; } } catch (e) { }
+  const dec = await scanDecoder(); if (!SCAN.el) return;
+  if (!dec) { scanApi().msg('No se pudo cargar el lector de códigos (revise su internet). Puede usar "Escribir código".', 'bad'); return; }
+  scanApi().msg(opts.hint || 'Apunte al código de barras');
+  if (dec.kind === 'native') {
+    const tick = async () => {
+      if (!SCAN.el) return;
+      if (!SCAN.paused && !SCAN.busy && v.readyState >= 2) { try { const r = await dec.det.detect(v); if (r && r[0]) await scanHandle(r[0].rawValue); } catch (e) { } }
+      SCAN.timer = setTimeout(tick, 180);
+    };
+    tick();
+  } else {
+    try { const reader = new dec.m.BrowserMultiFormatReader(); SCAN.zx = await reader.decodeFromVideoElement(v, (res) => { if (res) scanHandle(res.getText()); }); } catch (e) { scanApi().msg('No se pudo iniciar el lector. Use "Escribir código".', 'bad'); }
+  }
+}
+function closeScanner() {
+  clearTimeout(SCAN.timer); SCAN.timer = null;
+  try { if (SCAN.zx && SCAN.zx.stop) SCAN.zx.stop(); } catch (e) { } SCAN.zx = null;
+  if (SCAN.stream) { SCAN.stream.getTracks().forEach(t => t.stop()); SCAN.stream = null; }
+  const el = SCAN.el; SCAN.el = null; if (el) el.remove();
+  const o = SCAN.opts; SCAN.opts = null; if (o && o.onClose) o.onClose();
+}
+
+/* ---- Código desconocido: crear el producto al momento ---- */
+function scanUnknown(code, api, after, o = {}) {
+  api.pause(); scanBeep(false);
+  if (usersOn() && modLevel('productos') !== 'edit') { api.msg(`El código <b>${esc(code)}</b> no está registrado.`, 'bad'); api.panel('<div class="sub">Su usuario no puede crear productos. Pida al administrador que lo registre.</div><button class="btn" id="scGoOn" style="margin-top:8px">Seguir escaneando</button>'); $('#scGoOn').onclick = () => api.resume(); return; }
+  api.msg(`El código <b>${esc(code)}</b> no está registrado.`, 'bad');
+  api.panel(`<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn p" id="scNew">Crear producto</button><button class="btn" id="scGoOn">Seguir escaneando</button></div>`);
+  $('#scGoOn').onclick = () => { api.msg('Apunte al código de barras'); api.resume(); };
+  $('#scNew').onclick = () => {
+    const cats = [...new Set([...S.products.values()].map(p => p.category).filter(Boolean))].sort();
+    let photo = '';
+    api.panel(`<div class="form" style="grid-template-columns:1fr 1fr">
+      <div style="grid-column:1/-1"><label class="f">Nombre del producto *</label><input class="in" id="qpN" autocomplete="off"></div>
+      <div><label class="f">Precio de venta (con ISV) *</label><input class="in" id="qpP" inputmode="decimal"></div>
+      <div><label class="f">Costo</label><input class="in" id="qpC" inputmode="decimal"></div>
+      <div><label class="f">Categoría</label><input class="in" id="qpCat" list="qpCats"><datalist id="qpCats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+      <div><label class="f">Impuesto</label><select class="in" id="qpT"><option value="ISV15">ISV 15 %</option><option value="ISV18">ISV 18 %</option><option value="EXE">Exento</option></select></div>
+      ${o.askStock ? `<div style="grid-column:1/-1"><label class="f">Existencia que tiene ahora (${esc(posWh())})</label><input class="in" id="qpS" inputmode="decimal" placeholder="Para poder venderlo, escriba cuántos tiene"></div>` : ''}</div>
+      <div class="row" style="gap:10px;margin-top:10px;align-items:center"><div id="qpPh" class="qpph">Sin foto</div><button class="btn sm" id="qpShot">Tomar foto con la cámara</button></div>
+      <div class="sub" style="margin-top:6px">Código de barras: <b>${esc(code)}</b>. Lo demás (unidades, mínimos, proveedor) se completa después en Productos.</div>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="btn p" id="qpOk">Guardar producto</button><button class="btn" id="qpNo">Cancelar</button></div>`);
+    setTimeout(() => $('#qpN').focus(), 50);
+    $('#qpShot').onclick = () => { photo = api.frame(360); if (photo) $('#qpPh').innerHTML = `<img src="${photo}" alt="Foto del producto">`; };
+    $('#qpNo').onclick = () => { api.msg('Apunte al código de barras'); api.resume(); };
+    $('#qpOk').onclick = async () => {
+      const name = $('#qpN').value.trim(), price = Number(String($('#qpP').value).replace(',', '.')), cost = $('#qpC').value.trim() === '' ? null : Number(String($('#qpC').value).replace(',', '.'));
+      if (name.length < 2) return toast('Escriba el nombre del producto.', true);
+      if (!(price > 0)) return toast('Escriba el precio de venta.', true);
+      if (cost != null && !(cost >= 0)) return toast('El costo no es válido.', true);
+      const st0 = o.askStock && $('#qpS').value.trim() !== '' ? Number(String($('#qpS').value).replace(',', '.')) : 0; if (!(st0 >= 0)) return toast('La existencia no es válida.', true);
+      if (findByCode(code)) return toast('Ese código ya está registrado.', true);
+      const b = $('#qpOk'); b.disabled = true;
+      try {
+        const p = { id: uid(), sku: '', barcode: code, name, description: '', kind: 'goods', category: $('#qpCat').value.trim(), subcategory: '', brand: '', photo, active: true,
+          baseUnit: 'Unidad', units: [], purchasePrice: cost, avgCost: null, lastCost: null, price: r2(price), prices: {}, maxDiscount: 0, stock: 0, minStock: null, maxStock: null,
+          warehouse: cfgWarehouses()[0], location: '', trackLots: false, lots: [], tax: $('#qpT').value, priceIncludesTax: true, supplier: '', supplierCode: '', leadDays: null, tiers: [], createdAt: nowIso(), createdFrom: 'escaner' };
+        await withNumberLock(async () => { const cfg = clone(S.config); p.sku = 'PROD-' + pad(cfg.productNext || 1, 5); cfg.productNext = (cfg.productNext || 1) + 1; await putConfig(cfg); });
+        await put('products', p); auditLog('Creó producto ' + p.name + ' desde el escáner');
+        if (st0 > 0) await moveStock(p.id, 'in', st0, 'Inventario inicial', 'Escáner', cost == null ? 0 : cost, nowIso(), 'Alta desde el escáner', { wh: posWh() });
+        scanBeep(true); api.resume(); await after(S.products.get(p.id) || p, unitsOf(p)[0], api);
+      } catch (e) { toast(e.message, true); b.disabled = false; }
+    };
+  };
+}
+
+/* ---- Conteo físico con escáner ---- */
+let SCAN_SAVE = Promise.resolve();
+function countScan(countId) {
+  const mode = () => LS.getItem('cc_scan_mode') === 'ask' ? 'ask' : 'add1';
+  const addTo = async (p, u, qty, api) => {
+    const run = async () => {
+      const c = clone(S.counts.find(x => x.id === countId)); if (!c || c.status !== 'open') throw new Error('El conteo ya no está abierto.');
+      let l = c.lines.find(x => x.productId === p.id);
+      if (!l) { l = { productId: p.id, name: p.name, sku: p.sku, unit: p.baseUnit || '', system: whStock(p, c.wh), counted: '', added: true }; c.lines.push(l); }
+      l.counted = r4((Number(l.counted) || 0) + qty * (Number(u.factor) || 1)); l.scannedAt = nowIso();
+      await put('counts', c); return { l, c };
+    };
+    SCAN_SAVE = SCAN_SAVE.then(run, run); const { l, c } = await SCAN_SAVE;
+    const n = c.lines.filter(x => x.counted !== '' && x.counted != null).length;
+    scanBeep(true); api.msg(`✓ <b>${esc(p.name)}</b>${(Number(u.factor) || 1) !== 1 ? ` (${esc(u.label)})` : ''} · contado <b>${qfmt(l.counted)}</b> <span class="muted">· sistema ${qfmt(whStock(p, c.wh))}</span><div class="sub" style="color:#c9d6e6">${n} de ${c.lines.length} productos contados</div>`, 'ok');
+  };
+  const askQty = (p, u, api) => {
+    api.pause(); scanBeep(true);
+    const c = S.counts.find(x => x.id === countId); const l = c && c.lines.find(x => x.productId === p.id);
+    api.msg(`<b>${esc(p.name)}</b>${(Number(u.factor) || 1) !== 1 ? ` · ${esc(u.label)}` : ''} <span class="muted">· contado hasta ahora ${l && l.counted !== '' ? qfmt(l.counted) : '0'}</span>`, 'ok');
+    api.panel(`<div class="row" style="gap:8px"><input class="in" id="scQty" inputmode="decimal" placeholder="¿Cuántos ${esc((u.label || 'unidades').toLowerCase())}?" style="flex:1"><button class="btn p" id="scQtyOk">Sumar</button><button class="btn" id="scQtyNo">Omitir</button></div>`);
+    const i = $('#scQty'); setTimeout(() => i.focus(), 30);
+    const go = async () => { const q = Number(String(i.value).replace(',', '.')); if (!(q > 0)) return toast('Escriba la cantidad.', true); api.resume(); await addTo(p, u, q, api); };
+    $('#scQtyOk').onclick = go; i.onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('#scQtyNo').onclick = () => { api.msg('Apunte al código de barras'); api.resume(); };
+  };
+  openScanner({
+    title: 'Conteo con escáner', sub: (S.counts.find(x => x.id === countId) || {}).number,
+    top: `<div class="scanmode" role="group"><button data-sm="add1" class="${mode() === 'add1' ? 'on' : ''}">Sumar 1 por escaneo</button><button data-sm="ask" class="${mode() === 'ask' ? 'on' : ''}">Preguntar cantidad</button></div>`,
+    bind() { document.querySelectorAll('#scan [data-sm]').forEach(b => b.onclick = () => { LS.setItem('cc_scan_mode', b.dataset.sm); document.querySelectorAll('#scan [data-sm]').forEach(x => x.classList.toggle('on', x === b)); }); },
+    async onCode(code, api) {
+      const f = findByCode(code);
+      if (!f) return scanUnknown(code, api, async (p, u, api2) => { if (mode() === 'ask') askQty(p, u, api2); else await addTo(p, u, 1, api2); });
+      if (mode() === 'ask') return askQty(f.p, f.u, api);
+      await addTo(f.p, f.u, 1, api);
+    },
+    onClose() { if (currentView() === 'conteo') render(); }
+  });
+}
+
+/* ---- Punto de venta con escáner ---- */
+function posScan() {
+  openScanner({
+    title: 'Vender con escáner', hint: 'Apunte al código: cada lectura agrega el producto a la venta',
+    async onCode(code, api) {
+      const add = (p, u, api2) => { addToCart(p, u, 1); renderCart(); const l = POS.lines.find(x => x.productId === p.id && x.unitId === u.id); scanBeep(true);
+        api2.msg(`✓ <b>${esc(p.name)}</b> · ${qfmt(l ? l.qty : 1)} en la venta<div class="sub" style="color:#c9d6e6">${POS.lines.length} producto${POS.lines.length === 1 ? '' : 's'} · Total ${L(cartTotals(POS.lines).total)}</div>`, 'ok'); };
+      const f = findByCode(code); if (!f) return scanUnknown(code, api, add, { askStock: true });
+      add(f.p, f.u, api);
+    },
+    onClose() { const i = $('#posSearch'); if (i) i.focus(); }
+  });
 }
 
 /* ------------------------------ arranque ----------------------------- */
