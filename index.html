@@ -106,6 +106,7 @@ select.pchip{padding:6px 8px}select.pchip option{color:#0f1b2d}
 .pcats{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}
 .pcats button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;color:var(--ink)}
 .pcats button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.pzoom{display:inline-flex;border-radius:8px;cursor:zoom-in}.pzoom:hover img{outline:2px solid var(--brand,#2a5ea8)}
 .pimg{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
 .ptag{background:#b42318;color:#fff;border-radius:6px;padding:2px 7px;font-size:10.5px;font-weight:700;margin-right:24px}
 .pfoot{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:8px;font-size:11.5px}
@@ -1886,11 +1887,22 @@ function renderProductGrid() {
     const lot = !svc && nextLot(p, W); const units = unitsOf(p);
     const stTxt = svc ? '<span class="muted">Servicio</span>' : st <= 0 ? '<span class="bad">Sin existencia</span>' : `<span class="${low ? 'warn' : 'ok'}">${qfmt(st)} disp.${low ? ' · bajo' : ''}</span>`;
     return `<div class="pitem ${!svc && st <= 0 ? 'none' : ''}" role="button" tabindex="0" data-p="${p.id}"><span class="pinfo" data-info="${p.id}" role="button" tabindex="0" title="Existencias y precios" aria-label="Existencias y precios">i</span>
-      <div class="pimg">${prodThumb(p, 40)}${isPromo(p) ? '<span class="ptag">Promo</span>' : ''}</div>
+      <div class="pimg">${p.photo ? `<span class="pzoom" data-zoom="${p.id}" role="button" tabindex="0" title="Ver foto grande" aria-label="Ver foto grande">${prodThumb(p, 40)}</span>` : prodThumb(p, 40)}${isPromo(p) ? '<span class="ptag">Promo</span>' : ''}</div>
       <b>${esc(p.name)}</b><div class="st">${lot ? `Lote ${esc(lot.lot)} · vence ${fdate(lot.expiry + 'T12:00:00')}` : `${esc(p.sku || '')}${units.length > 1 ? ' · ' + units.map(u => esc(u.label)).join(' / ') : ''}`}</div>
       <div class="pfoot"><span class="pr">${L(retailIncl(p))}</span>${stTxt}</div></div>`;
   }).join('') || `<div class="empty" style="grid-column:1/-1">${POS.cat === '__freq' && !POS.query ? 'Todavía no hay ventas en los últimos 30 días.' : 'Sin resultados.'}</div>`;
-  el.querySelectorAll('[data-p]').forEach(b => { b.onclick = (e) => { if (e.target.closest('[data-info]')) { stockInfo(b.dataset.p); return; } const p = S.products.get(b.dataset.p); addToCart(p, unitsOf(p)[0]); }; b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } }; });
+  el.querySelectorAll('[data-p]').forEach(b => { b.onclick = (e) => { if (e.target.closest('[data-info]')) { stockInfo(b.dataset.p); return; } if (e.target.closest('[data-zoom]')) { photoZoom(b.dataset.p); return; } const p = S.products.get(b.dataset.p); addToCart(p, unitsOf(p)[0]); }; b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } }; });
+}
+// Foto grande del producto para identificarlo antes de venderlo
+function photoZoom(id) {
+  const p = S.products.get(id); if (!p || !p.photo) return;
+  const st = availableOf(p.id, posWh(), POS.customerId); const svc = p.kind === 'service';
+  openModal(`<div class="mh"><h2>${esc(p.name)}</h2><button class="x" data-close>×</button></div>
+  <div class="mbody" style="text-align:center"><img src="${p.photo}" alt="${esc(p.name)}" style="width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#f5f7fb;border:1px solid var(--line)">
+    <div class="row" style="justify-content:space-between;margin-top:12px;text-align:left"><div><div class="sub">${esc(p.sku || '')}${p.barcode ? ' · ' + esc(p.barcode) : ''}</div><b style="font-size:20px">${L(retailIncl(p))}</b></div>
+    <div>${svc ? '<span class="muted">Servicio</span>' : st <= 0 ? '<span class="bad">Sin existencia</span>' : `<span class="ok">${qfmt(st)} disponibles</span>`}</div></div>${p.description ? `<p class="sub" style="text-align:left">${esc(p.description)}</p>` : ''}</div>
+  <div class="mf"><button class="btn" data-close>Cerrar</button><button class="btn p" id="pzAdd">Agregar a la venta</button></div>`, true);
+  bindClose(); $('#pzAdd').onclick = () => { closeModal(); addToCart(p, unitsOf(p)[0]); };
 }
 /* ---- Selección de cliente (F3) ---- */
 function custAddress(c) { return [c.address, c.neighborhood, c.city || c.municipality].filter(Boolean).join(', '); }
