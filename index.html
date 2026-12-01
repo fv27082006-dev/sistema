@@ -258,6 +258,11 @@ nav a.sub.on{background:rgba(42,120,214,.22);color:#fff}
 .scanmode{display:flex;background:rgba(255,255,255,.1);border-radius:10px;padding:3px}.scanmode button{flex:1;border:0;background:transparent;color:#dfe7f2;padding:8px;border-radius:8px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}.scanmode button.on{background:#fff;color:#16365c}
 .qpph{width:64px;height:64px;border-radius:10px;border:1px dashed #cfd6df;display:grid;place-items:center;font-size:11px;color:#8a94a3;overflow:hidden}.qpph img{width:100%;height:100%;object-fit:cover}
 .scanbtn{border:0;background:#16365c;color:#fff;width:38px;height:34px;border-radius:9px;display:grid;place-items:center;cursor:pointer;flex:none;margin-left:6px}.scanbtn svg{width:20px;height:20px}
+.ptoggle{display:flex;gap:4px;background:#eef2f7;border-radius:12px;padding:4px;max-width:440px;margin:0 auto 14px}.ptoggle button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 6px;font:inherit;font-size:13.5px;font-weight:600;color:#4a5a6e;cursor:pointer}.ptoggle button.on{background:#fff;color:#16365c;box-shadow:0 1px 3px rgba(20,40,70,.15)}.ptoggle span{color:#0f7a5f;font-size:12px}
+.pcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media(max-width:760px){.pcards{grid-template-columns:1fr}}
+.pcard{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;background:#fff;position:relative}.pcard.best{border:2px solid #16365c;box-shadow:0 10px 24px rgba(22,54,92,.12)}
+.pcard h3{margin:0;font-size:18px}.pprice{font-size:28px;font-weight:800;color:#16365c}.pprice small{font-size:14px;font-weight:600;color:var(--muted)}.psub{font-size:12.5px;color:var(--muted)}.ptag{align-self:flex-start;background:#16365c;color:#fff;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px}
+.pcard ul{margin:6px 0 10px;padding-left:18px;font-size:13.5px;line-height:1.6;flex:1}
 .uchip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer;font:inherit;font-size:13px;max-width:220px}.uchip .av{width:28px;height:28px;border-radius:50%;background:#e8eef7;color:#24476e;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}.uchip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;line-height:1.15}.uchip small{display:block;color:var(--muted);font-size:11px}@media(max-width:700px){.uchip span{display:none}.uchip{padding:3px}}
 .gate{position:fixed;inset:0;z-index:45;background:linear-gradient(160deg,#eef3f9,#f8f9fb);display:grid;place-items:center;padding:16px;overflow:auto}.gcard{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 50px rgba(20,40,70,.12);padding:28px;width:100%;max-width:420px}.gcard h2{margin:12px 0 4px;font-size:20px}.gusers{display:grid;gap:8px;margin-top:16px}.gusers button{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer;text-align:left}.gusers button:hover{border-color:#9fb6d3;background:#f6f9fd}.gusers button small{display:block;color:var(--muted);font-size:12px}.gusers .av{width:36px;height:36px;border-radius:50%;background:#e8eef7;color:#24476e;display:grid;place-items:center;font-weight:700;flex:none}.gpin{font-size:24px;letter-spacing:8px;text-align:center}.glogo{max-height:56px;max-width:200px;object-fit:contain;display:block}.permtab td,.permtab th{padding:6px 8px}.permtab select{min-width:130px}#view.ro .btn.p,#view.ro .btn.d{display:none!important}
 .cobox{border-left:1px solid var(--line);padding-left:14px;line-height:1.25;max-width:240px}
@@ -420,7 +425,7 @@ nav.appnav{flex-direction:row;gap:0}nav.appnav a{flex:1;display:flex;flex-direct
 <div class="mb" id="mb"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast"></div>
 
-<script>window.CC_SUPABASE = { url: 'https://zhgjbkzuglbjgwppvcme.supabase.co', key: 'sb_publishable_zIW8hXFXygoK3AaUJlagAQ_7Xkr6vJr' };</script>
+<script>window.CC_SUPABASE = { url: 'https://zhgjbkzuglbjgwppvcme.supabase.co', key: 'sb_publishable_zIW8hXFXygoK3AaUJlagAQ_7Xkr6vJr', demo: { email: 'demo@controlcomercial.app', pass: 'CcDemo-7Vq2-2026' } };</script>
 <script>
 // Almacenamiento seguro: si el navegador no permite guardar (visor de archivos, modo privado), se usa la memoria
 var LS = (function () { var mem = {}; var real = null; try { real = window.localStorage; real.setItem('__cc', '1'); real.removeItem('__cc'); } catch (e) { real = null; }
@@ -581,7 +586,8 @@ async function put(col, doc) {
   return doc;
 }
 async function putConfig(cfg) {
-  guardWrite(); if (['config', 'usuarios'].includes(pureView())) auditLog('Modificó la configuración' + (pureView() === 'usuarios' ? ' de usuarios y permisos' : ''));
+  guardWrite();
+  if (isDemoCo() && S.config) { cfg = clone(cfg); for (const k of ['users', 'roles', 'recoveryHash', 'recoverySalt', 'autoLockMin', 'supervisorPinHash', 'supervisorPinSalt']) { if (S.config[k] === undefined) delete cfg[k]; else cfg[k] = clone(S.config[k]); } } if (['config', 'usuarios'].includes(pureView())) auditLog('Modificó la configuración' + (pureView() === 'usuarios' ? ' de usuarios y permisos' : ''));
   S.config = clone(cfg);
   if (S.mode === 'cloud') {
     try { await db.doc('config/main').set(S.config); } catch (e) { throw dbError(e); }
@@ -762,11 +768,67 @@ function sbSubInfo() {
   if (c.paid_until) { const d = days(c.paid_until); if (d + 5 <= 0) return { ok: false, kind: 'expired', text: 'Su suscripción venció. Puede consultar su información, pero para seguir registrando active su plan.' }; if (d <= 5) return { ok: true, kind: 'due', days: d, text: d > 0 ? `Su suscripción vence en ${d} día${d === 1 ? '' : 's'}.` : 'Su suscripción venció: tiene unos días de gracia para renovarla.' }; }
   return { ok: true, kind: 'active' };
 }
+/* ---- Demostración compartida (como en Fashion Control) ---- */
+const SB_DEMO = SBC && SBC.demo ? SBC.demo : null;
+const isDemoCo = () => !!(SBC && SBX.company && SBX.company.plan === 'demo');
+async function sbDemoLogin() {
+  if (!SB_DEMO) return;
+  try { sbTake(await sbAuth('token?grant_type=password', { email: SB_DEMO.email, password: SB_DEMO.pass })); LS.removeItem('cc_sb_company'); await sbAfterLogin(); }
+  catch (e) { toast('La demostración no está disponible en este momento. Escríbanos por WhatsApp.', true); }
+}
+function sbDemoBanner() {
+  if (!isDemoCo()) return '';
+  return `<div class="banner info" id="demoShared"><b>Está en la demostración.</b> Pruebe todo con datos de ejemplo; otras personas también la usan, así que lo que registre lo pueden ver. <button class="btn sm p" id="demoSignup" style="margin-left:6px">Crear mi cuenta gratis</button> <button class="btn sm" data-plans>Planes y precios</button></div>`;
+}
+document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('#demoSignup'); if (t) { LS.setItem('cc_after_logout', 'signup'); sbLogout(); } });
+// Restablecer la demostración con los datos de ejemplo (solo el dueño de la plataforma). Corre las fechas al día de hoy.
+async function demoReset(companyId) {
+  if (!SB_DEMO) throw new Error('No hay cuenta de demostración configurada.');
+  const seed = await fetch('demo-seed.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('No se encontró el archivo de datos de ejemplo.'); return r.json(); });
+  const k = await sbAuth('token?grant_type=password', { email: SB_DEMO.email, password: SB_DEMO.pass });
+  const call = (path, o = {}) => fetch(SBC.url + '/rest/v1/' + path, { method: o.method || 'GET', body: o.body ? JSON.stringify(o.body) : undefined, headers: Object.assign({ apikey: SBC.key, Authorization: 'Bearer ' + k.access_token, 'Content-Type': 'application/json' }, o.headers || {}) })
+    .then(async r => { if (!r.ok) throw new Error(sbErr(r.status, await r.json().catch(() => null))); return r.status === 204 || r.status === 201 ? null : r.json(); });
+  const mem = await call(`members?select=company_id&user_id=eq.${k.user.id}`); const cid = companyId || (mem[0] && mem[0].company_id); if (!cid) throw new Error('La cuenta de demostración no tiene empresa.');
+  const shift = Date.now() - new Date(seed.createdAt).getTime(); const day = (x) => x && /^\d{4}-\d{2}-\d{2}/.test(x);
+  const mv = (v) => { if (typeof v !== 'string' || !day(v)) return v; const t = new Date(v.length === 10 ? v + 'T12:00:00' : v).getTime(); if (isNaN(t)) return v; const n = new Date(t + shift).toISOString(); return v.length === 10 ? n.slice(0, 10) : n; };
+  const fix = (o) => { if (Array.isArray(o)) return o.map(fix); if (o && typeof o === 'object') { const r = {}; for (const [kk, vv] of Object.entries(o)) r[kk] = /(At|date|Date|dueDate|deadline)$/.test(kk) ? mv(vv) : fix(vv); return r; } return o; };
+  await call(`docs?company_id=eq.${cid}&col=neq.config`, { method: 'PATCH', body: { deleted: true }, headers: { Prefer: 'return=minimal' } });
+  const rows = []; for (const col in seed.data) for (const id in seed.data[col]) rows.push({ company_id: cid, col, id, data: col === 'config' ? seed.data[col][id] : fix(seed.data[col][id]), deleted: false });
+  for (let i = 0; i < rows.length; i += 300) await call('docs?on_conflict=company_id,col,id', { method: 'POST', body: rows.slice(i, i + 300), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+  return rows.length;
+}
+/* ---- Planes y precios (cambiar aquí) ---- */
+const PLANS = [
+  { id: 'basico', name: 'Básico', price: 499, tag: 'Para empezar', features: ['1 empresa · 2 usuarios', '1 bodega', 'Punto de venta y facturación SAR', 'Inventario, clientes y cotizaciones', 'Escáner con la cámara', 'Respaldo de datos'] },
+  { id: 'profesional', name: 'Profesional', price: 899, tag: 'El más elegido', best: true, features: ['Todo lo del Básico', '5 usuarios con permisos', '3 bodegas', 'App de vendedores (hasta 3)', 'Cuentas por cobrar y por pagar', 'Finanzas y reportes gerenciales'] },
+  { id: 'empresarial', name: 'Empresarial', price: 1499, tag: 'Para crecer', features: ['Todo lo del Profesional', 'Usuarios y bodegas sin límite', 'Vendedores sin límite', 'Hasta 3 empresas', 'Capacitación en línea', 'Soporte prioritario'] }
+];
+const PLAN_TERMS = [{ m: 1, d: 0, n: 'Mensual' }, { m: 6, d: 0.10, n: '6 meses' }, { m: 12, d: 0.20, n: '12 meses' }];
+const planOf = (id) => PLANS.find(p => p.id === id) || PLANS[0];
+const planTotal = (id, m) => { const t = PLAN_TERMS.find(x => x.m === m) || PLAN_TERMS[0]; return Math.round(planOf(id).price * t.m * (1 - t.d)); };
+const lps = (n) => 'L ' + Number(n).toLocaleString('es-HN', { maximumFractionDigits: 0 });
+let PLAN_M = 12;
+function plansModal() {
+  const co = SBC && SBX.company ? SBX.company.name : (S.config && S.config.tradeName) || '';
+  const body = () => `<div class="ptoggle" role="group">${PLAN_TERMS.map(t => `<button data-pm="${t.m}" class="${PLAN_M === t.m ? 'on' : ''}">${t.n}${t.d ? ` <span>−${Math.round(t.d * 100)} %</span>` : ''}</button>`).join('')}</div>
+    <div class="pcards">${PLANS.map(p => { const tot = planTotal(p.id, PLAN_M), per = Math.round(tot / PLAN_M), save = p.price * PLAN_M - tot;
+      const msg = `Hola, quiero activar el plan ${p.name} de CONTROL COMERCIAL por ${PLAN_M === 1 ? '1 mes' : PLAN_M + ' meses'} (${lps(tot)})${co ? ' para ' + co : ''}.`;
+      return `<div class="pcard ${p.best ? 'best' : ''}">${p.best ? '<div class="ptag">Recomendado</div>' : `<div class="psub">${esc(p.tag)}</div>`}<h3>${esc(p.name)}</h3>
+      <div class="pprice">${lps(per)}<small>/mes</small></div><div class="psub">${PLAN_M === 1 ? 'Pago mensual' : `${lps(tot)} cada ${PLAN_M} meses · ahorra ${lps(save)}`}</div>
+      <ul>${p.features.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+      <a class="btn ${p.best ? 'p' : ''}" target="_blank" rel="noopener" href="https://wa.me/${SB_WA}?text=${encodeURIComponent(msg)}" style="justify-content:center">Elegir ${esc(p.name)}</a></div>`; }).join('')}</div>
+    <p class="sub" style="text-align:center;margin:10px 0 0">Precios en lempiras. Pago por transferencia o depósito; al confirmar el pago activamos su plan el mismo día.</p>`;
+  openModal(`<div class="mh"><h2>Planes de CONTROL COMERCIAL</h2><button class="x" data-close>×</button></div><div class="mbody" id="plBody">${body()}</div>`);
+  const m = $('#modal'); m.classList.add('wide'); bindClose();
+  const bind = () => document.querySelectorAll('#plBody [data-pm]').forEach(b => b.onclick = () => { PLAN_M = Number(b.dataset.pm); $('#plBody').innerHTML = body(); bind(); });
+  bind();
+}
+document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-plans]'); if (t) { e.preventDefault(); plansModal(); } });
 function sbBanner() {
   if (!SBC || !SBX.company) return '';
   const i = sbSubInfo(); if (!i || i.kind === 'active') return '';
   const wa = `https://wa.me/${SB_WA}?text=${encodeURIComponent('Hola, quiero activar CONTROL COMERCIAL para ' + SBX.company.name + '.')}`;
-  return `<div class="banner ${i.ok ? 'info' : ''}" id="subBanner">${esc(i.text)} <a class="btn sm" style="margin-left:6px;background:#0f7a5f;color:#fff;border-color:#0f7a5f;text-decoration:none" target="_blank" rel="noopener" href="${wa}">${i.ok ? 'Activar plan' : 'Renovar por WhatsApp'}</a></div>`;
+  return `<div class="banner ${i.ok ? 'info' : ''}" id="subBanner">${esc(i.text)} <a class="btn sm" style="margin-left:6px;background:#0f7a5f;color:#fff;border-color:#0f7a5f;text-decoration:none" target="_blank" rel="noopener" href="${wa}">${i.ok ? 'Activar por WhatsApp' : 'Renovar por WhatsApp'}</a> <button class="btn sm" data-plans style="margin-left:4px">Ver planes y precios</button></div>`;
 }
 
 /* ---- Pantallas de cuenta: entrar, crear cuenta, elegir empresa ---- */
@@ -809,12 +871,14 @@ function acctShow() {
       <div><label class="f">Correo</label><input class="in" id="acMail" type="email" autocomplete="email"></div>
       <div><label class="f">Contraseña</label><input class="in" id="acPass" type="password" autocomplete="current-password"></div></div>
       <button class="btn p" id="acGo" style="width:100%;margin-top:14px;justify-content:center">Entrar</button>
-      <div class="row" style="justify-content:space-between;margin-top:14px"><a href="javascript:void 0" id="acSwap" class="sub">Crear cuenta nueva</a><a href="javascript:void 0" id="acForgot" class="sub">¿Olvidó su contraseña?</a></div>`);
+      <div class="row" style="justify-content:space-between;margin-top:14px"><a href="javascript:void 0" id="acSwap" class="sub">Crear cuenta nueva</a><a href="javascript:void 0" id="acForgot" class="sub">¿Olvidó su contraseña?</a></div>
+      ${SB_DEMO ? '<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px;text-align:center"><div class="sub" style="margin-bottom:8px">¿Quiere conocerlo primero?</div><button class="btn" id="acDemo" style="width:100%;justify-content:center">Probar la demostración</button></div>' : ''}`);
   }
   const go = $('#acGo'); if (go) go.onclick = acctSubmit;
   g.querySelectorAll('input').forEach(i => i.onkeydown = (e) => { if (e.key === 'Enter') (go || $('#acNewCo')).click(); });
   const sw = $('#acSwap'); if (sw) sw.onclick = () => { ACCT.mode = ACCT.mode === 'signup' ? 'login' : 'signup'; acctShow(); };
   const fg = $('#acForgot'); if (fg) fg.onclick = acctForgot;
+  const dm = $('#acDemo'); if (dm) dm.onclick = async () => { dm.disabled = true; dm.textContent = 'Entrando…'; await sbDemoLogin(); const d2 = $('#acDemo'); if (d2) { d2.disabled = false; d2.textContent = 'Probar la demostración'; } };
   g.querySelectorAll('[data-co]').forEach(b => b.onclick = () => sbOpenCompany(SBX.companies.find(c => c.id === b.dataset.co)));
   const nc = $('#acNewCo'); if (nc) nc.onclick = async () => { const n = $('#acBiz').value.trim(); if (n.length < 2) return toast('Escriba el nombre del negocio.', true); try { nc.disabled = true; await sbNewCompany(n, $('#acTel').value); } catch (e) { toast(e.message, true); nc.disabled = false; } };
   const out = $('#acOut'); if (out) out.onclick = sbLogout;
@@ -894,7 +958,7 @@ async function sbRecoveryFromUrl() {
 async function sbBoot() {
   if (await sbRecoveryFromUrl()) return;
   SBX.sess = sbSessLoad();
-  if (!SBX.sess) { ACCT.mode = 'login'; return acctShow(); }
+  if (!SBX.sess) { ACCT.mode = LS.getItem('cc_after_logout') === 'signup' ? 'signup' : 'login'; LS.removeItem('cc_after_logout'); return acctShow(); }
   try { await sbAfterLogin(); } catch (e) { if (e.code === 'revoked' || /JWT|token/i.test(e.message)) { sbSessSave(null); ACCT.mode = 'login'; acctShow(); } else { toast(e.message, true); ACCT.mode = 'company'; acctShow(); } }
 }
 
@@ -914,19 +978,20 @@ async function pwaInstall() {
 }
 function acctButtons(box) {
   if (!SBC || !SBX.sess || !box) return; const d = document.createElement('div'); d.style.cssText = 'display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)';
-  d.innerHTML = `<div class="sub">Cuenta: <b>${esc(SBX.sess.user.email)}</b></div>${SBX.admin ? '<a class="btn" href="#plataforma" id="acPlat">Panel de plataforma</a>' : ''}${SBX.companies.length > 1 ? '<button class="btn" id="acSwCo">Cambiar de empresa</button>' : ''}<button class="btn" id="acAddCo">Agregar otra empresa</button>${pwaInstalled() ? '' : '<button class="btn" id="acInst">Instalar app en este equipo</button>'}<button class="btn" id="acPwd">Cambiar contraseña</button><button class="btn d" id="acLogout">Cerrar sesión de la cuenta</button>`;
+  d.innerHTML = `<div class="sub">Cuenta: <b>${esc(SBX.sess.user.email)}</b></div>${SBX.admin ? '<a class="btn" href="#plataforma" id="acPlat">Panel de plataforma</a>' : ''}${SBX.companies.length > 1 ? '<button class="btn" id="acSwCo">Cambiar de empresa</button>' : ''}${isDemoCo() ? '' : '<button class="btn" id="acAddCo">Agregar otra empresa</button>'}${pwaInstalled() ? '' : '<button class="btn" id="acInst">Instalar app en este equipo</button>'}${isDemoCo() ? '' : '<button class="btn" id="acPwd">Cambiar contraseña</button>'}<button class="btn d" id="acLogout">Cerrar sesión de la cuenta</button>`;
   box.appendChild(d); const pl = d.querySelector('#acPlat'); if (pl) pl.onclick = () => closeModal();
   const sc = d.querySelector('#acSwCo'); if (sc) sc.onclick = () => { LS.removeItem('cc_sb_company'); location.hash = ''; location.reload(); };
   d.querySelector('#acLogout').onclick = sbLogout;
   const ins = d.querySelector('#acInst'); if (ins) ins.onclick = () => { closeModal(); pwaInstall(); };
-  d.querySelector('#acPwd').onclick = () => { closeModal(); ACCT.mode = 'reset'; acctShow(); const g = $('#acct'); const x = document.createElement('p'); x.className = 'sub'; x.style.cssText = 'text-align:center;margin:10px 0 0'; x.innerHTML = '<a href="javascript:void 0">Cancelar</a>'; g.querySelector('.gcard').appendChild(x); x.querySelector('a').onclick = () => g.remove(); };
-  d.querySelector('#acAddCo').onclick = async () => { closeModal(); try { await sbLoadCompanies(); } catch (e) { } ACCT.mode = 'company'; acctShow(); const g = $('#acct'); if (g && !g.querySelector('#acBack')) { const x = document.createElement('p'); x.className = 'sub'; x.style.cssText = 'text-align:center;margin:10px 0 0'; x.innerHTML = '<a href="javascript:void 0" id="acBack">← Volver a ' + esc(SBX.company.name) + '</a>'; g.querySelector('.gcard').appendChild(x); x.querySelector('a').onclick = () => g.remove(); } };
+  if (d.querySelector('#acPwd')) d.querySelector('#acPwd').onclick = () => { closeModal(); ACCT.mode = 'reset'; acctShow(); const g = $('#acct'); const x = document.createElement('p'); x.className = 'sub'; x.style.cssText = 'text-align:center;margin:10px 0 0'; x.innerHTML = '<a href="javascript:void 0">Cancelar</a>'; g.querySelector('.gcard').appendChild(x); x.querySelector('a').onclick = () => g.remove(); };
+  if (d.querySelector('#acAddCo')) d.querySelector('#acAddCo').onclick = async () => { closeModal(); try { await sbLoadCompanies(); } catch (e) { } ACCT.mode = 'company'; acctShow(); const g = $('#acct'); if (g && !g.querySelector('#acBack')) { const x = document.createElement('p'); x.className = 'sub'; x.style.cssText = 'text-align:center;margin:10px 0 0'; x.innerHTML = '<a href="javascript:void 0" id="acBack">← Volver a ' + esc(SBX.company.name) + '</a>'; g.querySelector('.gcard').appendChild(x); x.querySelector('a').onclick = () => g.remove(); } };
 }
 function acctMenu() {
   const i = sbSubInfo() || {}; const c = SBX.company;
   openModal(`<div class="mh"><h2>${esc(c.name)}</h2><button class="x" data-close>×</button></div><div class="mbody" id="acBox">
     <p class="sub" style="margin-top:0">Estado: <b>${c.status === 'suspended' ? 'Suspendida' : c.status === 'trial' ? 'Prueba gratis' : 'Activa'}</b>${i.text ? '<br>' + esc(i.text) : ''}${c.paid_until && c.status === 'active' ? '<br>Pagado hasta: ' + fdate(c.paid_until) : ''}</p>
-    <a class="btn" target="_blank" rel="noopener" style="background:#0f7a5f;color:#fff;border-color:#0f7a5f" href="https://wa.me/${SB_WA}?text=${encodeURIComponent('Hola, tengo una consulta sobre mi cuenta de CONTROL COMERCIAL (' + c.name + ').')}">Soporte y pagos por WhatsApp</a></div>`, true);
+    <p class="sub">Plan: <b>${esc(planOf(c.plan).name)}</b></p><div style="display:grid;gap:8px"><button class="btn p" data-plans>Ver planes y precios</button>
+    <a class="btn" target="_blank" rel="noopener" style="background:#0f7a5f;color:#fff;border-color:#0f7a5f" href="https://wa.me/${SB_WA}?text=${encodeURIComponent('Hola, tengo una consulta sobre mi cuenta de CONTROL COMERCIAL (' + c.name + ').')}">Soporte y pagos por WhatsApp</a></div></div>`, true);
   bindClose(); acctButtons($('#acBox'));
 }
 /* ---- Panel de la plataforma (solo para el dueño del sistema) ---- */
@@ -935,30 +1000,35 @@ const viewPlataforma = async (el) => {
   el.innerHTML = `<div class="top"><div><h1>Plataforma</h1><div class="sub">Empresas que usan CONTROL COMERCIAL, pruebas y pagos</div></div></div><div class="card"><div id="plList" class="pad sub">Cargando…</div></div>`;
   let rows = []; try { rows = await sbRpc('admin_companies'); } catch (e) { $('#plList').textContent = e.message; return; }
   const now = Date.now(); const d = (t) => t ? Math.ceil((new Date(t).getTime() - now) / 86400000) : null;
-  const st = (c) => c.status === 'suspended' ? '<span class="pill r">Suspendida</span>' : c.status === 'trial' ? (d(c.trial_ends_at) > 0 ? `<span class="pill b">Prueba · ${d(c.trial_ends_at)} d</span>` : '<span class="pill r">Prueba vencida</span>') : (c.paid_until && d(c.paid_until) + 5 <= 0 ? '<span class="pill r">Pago vencido</span>' : `<span class="pill g">Activa${c.paid_until ? ' · hasta ' + fdate(c.paid_until) : ''}</span>`);
+  const st = (c) => c.plan === 'demo' ? '<span class="pill b">Demostración</span>' : c.status === 'suspended' ? '<span class="pill r">Suspendida</span>' : c.status === 'trial' ? (d(c.trial_ends_at) > 0 ? `<span class="pill b">Prueba · ${d(c.trial_ends_at)} d</span>` : '<span class="pill r">Prueba vencida</span>') : (c.paid_until && d(c.paid_until) + 5 <= 0 ? '<span class="pill r">Pago vencido</span>' : `<span class="pill g">Activa${c.paid_until ? ' · hasta ' + fdate(c.paid_until) : ''}</span>`);
   const totals = { all: rows.length, trial: rows.filter(c => c.status === 'trial').length, active: rows.filter(c => c.status === 'active').length };
   $('#plList').outerHTML = `<div id="plList"><div class="pad sub">${totals.all} empresas · ${totals.active} activas · ${totals.trial} en prueba</div><div class="scroll"><table><thead><tr><th>Empresa</th><th>Dueño</th><th>Estado</th><th>Datos</th><th>Última actividad</th><th></th></tr></thead><tbody>
-    ${rows.map(c => `<tr><td><b>${esc(c.name)}</b>${c.phone ? `<div class="sub">${esc(c.phone)}</div>` : ''}${c.notes ? `<div class="sub">${esc(c.notes)}</div>` : ''}</td><td>${esc(c.owner_email || '')}<div class="sub">desde ${fdate(c.created_at)}</div></td><td>${st(c)}</td><td>${c.docs}</td><td>${c.last_activity ? fdate(c.last_activity) : '—'}</td><td style="text-align:right"><button class="btn sm" data-pl="${esc(c.id)}">Gestionar</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Todavía no hay empresas</td></tr>'}</tbody></table></div></div>`;
+    ${rows.map(c => `<tr><td><b>${esc(c.name)}</b>${c.phone ? `<div class="sub">${esc(c.phone)}</div>` : ''}${c.notes ? `<div class="sub">${esc(c.notes)}</div>` : ''}</td><td>${esc(c.owner_email || '')}<div class="sub">desde ${fdate(c.created_at)}</div></td><td>${st(c)}${c.plan === 'demo' ? '' : `<div class="sub">${esc(planOf(c.plan).name)}</div>`}</td><td>${c.docs}</td><td>${c.last_activity ? fdate(c.last_activity) : '—'}</td><td style="text-align:right">${c.plan === 'demo' ? `<button class="btn sm" data-demo="${esc(c.id)}" style="margin-right:4px">Restablecer demo</button>` : ''}<button class="btn sm" data-pl="${esc(c.id)}">Gestionar</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Todavía no hay empresas</td></tr>'}</tbody></table></div></div>`;
   el.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => platformForm(rows.find(c => c.id === b.dataset.pl)));
+  el.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => confirmBox('Restablecer la demostración', 'Se borra lo que los visitantes registraron y se cargan otra vez los datos de ejemplo con fechas de hoy.', 'Restablecer', async () => {
+    try { b.disabled = true; const n = await demoReset(b.dataset.demo); toast('Demostración restablecida (' + n + ' registros)'); render(); } catch (e) { toast(e.message, true); b.disabled = false; } }));
 };
 function platformForm(c) {
   const dIn = (t) => t ? new Date(t).toISOString().slice(0, 10) : '';
   openModal(`<div class="mh"><h2>${esc(c.name)}</h2><button class="x" data-close>×</button></div>
   <div class="mbody"><div class="form">
     <div><label class="f">Estado</label><select class="in" id="pfS"><option value="trial" ${c.status === 'trial' ? 'selected' : ''}>Prueba</option><option value="active" ${c.status === 'active' ? 'selected' : ''}>Activa (pagando)</option><option value="suspended" ${c.status === 'suspended' ? 'selected' : ''}>Suspendida</option></select></div>
-    <div><label class="f">Plan</label><input class="in" id="pfP" value="${esc(c.plan || 'basico')}"></div>
+    <div><label class="f">Plan</label><select class="in" id="pfP">${PLANS.map(p => `<option value="${p.id}" ${c.plan !== 'demo' && planOf(c.plan).id === p.id ? 'selected' : ''}>${esc(p.name)} · ${lps(p.price)}/mes</option>`).join('')}<option value="demo" ${c.plan === 'demo' ? 'selected' : ''}>Demostración compartida</option></select></div>
     <div><label class="f">Prueba hasta</label><input class="in" type="date" id="pfT" value="${dIn(c.trial_ends_at)}"></div>
     <div><label class="f">Pagado hasta</label><input class="in" type="date" id="pfU" value="${dIn(c.paid_until)}"></div>
     <div style="grid-column:1/-1"><label class="f">Notas</label><input class="in" id="pfN" value="${esc(c.notes || '')}" placeholder="Ej. Pagó noviembre por transferencia"></div></div>
-    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" data-add="30">+30 días pagados</button><button class="btn sm" data-add="365">+1 año pagado</button><button class="btn sm" data-tr="7">+7 días de prueba</button></div>
+    <div class="sec">Registrar pago</div><div class="row" style="gap:6px;flex-wrap:wrap">${PLAN_TERMS.map(t => `<button class="btn sm" data-pay="${t.m}">${t.n}</button>`).join('')}<button class="btn sm" data-tr="7">+7 días de prueba</button></div>
+    <div class="sub" id="pfAmt" style="margin-top:6px"></div>
     <p class="sub">Con suscripción vencida o suspendida, la empresa puede entrar y consultar, pero no registrar nada. Hay 5 días de gracia después de la fecha de pago.</p></div>
   <div class="mf"><button class="btn" data-close>Cancelar</button><button class="btn p" id="pfOk">Guardar</button></div>`);
   bindClose();
-  document.querySelectorAll('#modal [data-add]').forEach(b => b.onclick = () => { const base = $('#pfU').value && new Date($('#pfU').value) > new Date() ? new Date($('#pfU').value) : new Date(); base.setDate(base.getDate() + Number(b.dataset.add)); $('#pfU').value = base.toISOString().slice(0, 10); $('#pfS').value = 'active'; });
+  document.querySelectorAll('#modal [data-pay]').forEach(b => b.onclick = () => { const m = Number(b.dataset.pay), pl = $('#pfP').value, tot = planTotal(pl, m);
+    const base = $('#pfU').value && new Date($('#pfU').value) > new Date() ? new Date($('#pfU').value) : new Date(); base.setMonth(base.getMonth() + m); $('#pfU').value = base.toISOString().slice(0, 10); $('#pfS').value = 'active';
+    $('#pfN').value = `Pagó plan ${planOf(pl).name} ${m === 1 ? '1 mes' : m + ' meses'} · ${lps(tot)} · ${fdate(nowIso())}`; $('#pfAmt').innerHTML = `Monto a cobrar: <b>${lps(tot)}</b>${m > 1 ? ` (ahorra ${lps(planOf(pl).price * m - tot)})` : ''}. Revise y toque Guardar.`; });
   document.querySelectorAll('#modal [data-tr]').forEach(b => b.onclick = () => { const base = new Date(Math.max(Date.now(), new Date($('#pfT').value || Date.now()).getTime())); base.setDate(base.getDate() + Number(b.dataset.tr)); $('#pfT').value = base.toISOString().slice(0, 10); });
   $('#pfOk').onclick = async () => {
     const at = (v) => v ? new Date(v + 'T23:59:00-06:00').toISOString() : null;
-    try { await sbRpc('admin_update_company', { p_id: c.id, p_status: $('#pfS').value, p_plan: $('#pfP').value.trim() || 'basico', p_trial_ends_at: at($('#pfT').value), p_paid_until: at($('#pfU').value), p_notes: $('#pfN').value.trim() || null }); closeModal(); toast('Empresa actualizada'); render(); } catch (e) { toast(e.message, true); }
+    try { await sbRpc('admin_update_company', { p_id: c.id, p_status: $('#pfS').value, p_plan: $('#pfP').value || 'basico', p_trial_ends_at: at($('#pfT').value), p_paid_until: at($('#pfU').value), p_notes: $('#pfN').value.trim() || null }); closeModal(); toast('Empresa actualizada'); render(); } catch (e) { toast(e.message, true); }
   };
 }
 
@@ -1259,7 +1329,7 @@ function render(fromData) {
   else if (!navigator.onLine) banner = `<div class="banner">Este dispositivo no tiene internet. Los datos mostrados pueden no estar al día; al volver la conexión se actualizan solos.</div>`;
   else if (S.stale && S.connFail) banner = `<div class="banner">La base de datos no ha respondido todavía; los datos mostrados pueden no estar al día. El sistema sigue intentando solo, no necesita recargar.</div>`;
   else if (S.stale) banner = `<div class="banner info">Conectando con la base de datos…</div>`;
-  if (SBC) banner = sbBanner() + sbPendingBanner() + banner;
+  if (SBC) banner = sbDemoBanner() + sbBanner() + sbPendingBanner() + banner;
   banner += bkBanner(v);
   const ro = vm && modLevel(vm) === 'view';
   if (ro) banner += `<div class="banner info">Solo consulta: su usuario puede ver este módulo pero no hacer cambios.</div>`;
@@ -7443,6 +7513,7 @@ function canAct(a, u) { u = u || curUser(); const r = roleOf(u); return !!r && (
 const isAdminUser = (u) => !!u && u.roleId === 'admin';
 function guardWrite() {
   if (SBC && SBX.company) { const si = sbSubInfo(); if (si && !si.ok) throw new Error(si.text + ' Escríbanos por WhatsApp al 8937-7007 para activarla.'); }
+  if (isDemoCo() && !SYS_WRITE && pureView() === 'usuarios') throw new Error('En la demostración no se pueden crear usuarios ni cambiar permisos. Cree su cuenta gratis para usarlo con su equipo.');
   if (SYS_WRITE || !usersOn()) return; const v = pureView(); if (v === 'app') return;
   const u = curUser(); if (!u) throw new Error('Inicie sesión para hacer cambios.');
   const m = viewModule(v); if (m && modLevel(m, u) !== 'edit') throw new Error('Su usuario solo puede consultar este módulo; no puede hacer cambios.');
@@ -7762,6 +7833,7 @@ function bkMergeConfig(cur, bak) {
   maxNext(cur, out); return out;
 }
 async function bkRestoreFile(file) {
+  if (isDemoCo()) return toast('En la demostración no se pueden restaurar respaldos.', true);
   if (usersOn() && !isAdminUser(curUser())) return toast('Solo el administrador puede restaurar un respaldo.', true);
   let doc; try { doc = JSON.parse(await file.text()); } catch (e) { return toast('El archivo no es un respaldo válido.', true); }
   if (!doc || doc.format !== BK_FORMAT || !doc.data) return toast('El archivo no es un respaldo de CONTROL COMERCIAL.', true);
