@@ -998,11 +998,12 @@ function acctMenu() {
 const viewPlataforma = async (el) => {
   if (!SBC || !SBX.admin) { el.innerHTML = '<div class="empty">Solo para la administración de la plataforma.</div>'; return; }
   el.innerHTML = `<div class="top"><div><h1>Plataforma</h1><div class="sub">Empresas que usan CONTROL COMERCIAL, pruebas y pagos</div></div></div><div class="card"><div id="plList" class="pad sub">Cargando…</div></div>`;
-  let rows = []; try { rows = await sbRpc('admin_companies'); } catch (e) { $('#plList').textContent = e.message; return; }
+  let rows = []; try { rows = await sbRpc('admin_companies'); } catch (e) { const pe = el.querySelector('#plList'); if (pe) pe.textContent = e.message; return; }
+  if (!el.isConnected || !el.querySelector('#plList')) return;  // otra carga más nueva ya reemplazó esta pantalla
   const now = Date.now(); const d = (t) => t ? Math.ceil((new Date(t).getTime() - now) / 86400000) : null;
   const st = (c) => c.plan === 'demo' ? '<span class="pill b">Demostración</span>' : c.status === 'suspended' ? '<span class="pill r">Suspendida</span>' : c.status === 'trial' ? (d(c.trial_ends_at) > 0 ? `<span class="pill b">Prueba · ${d(c.trial_ends_at)} d</span>` : '<span class="pill r">Prueba vencida</span>') : (c.paid_until && d(c.paid_until) + 5 <= 0 ? '<span class="pill r">Pago vencido</span>' : `<span class="pill g">Activa${c.paid_until ? ' · hasta ' + fdate(c.paid_until) : ''}</span>`);
   const totals = { all: rows.length, trial: rows.filter(c => c.status === 'trial').length, active: rows.filter(c => c.status === 'active').length };
-  $('#plList').outerHTML = `<div id="plList"><div class="pad sub">${totals.all} empresas · ${totals.active} activas · ${totals.trial} en prueba</div><div class="scroll"><table><thead><tr><th>Empresa</th><th>Dueño</th><th>Estado</th><th>Datos</th><th>Última actividad</th><th></th></tr></thead><tbody>
+  el.querySelector('#plList').outerHTML = `<div id="plList"><div class="pad sub">${totals.all} empresas · ${totals.active} activas · ${totals.trial} en prueba</div><div class="scroll"><table><thead><tr><th>Empresa</th><th>Dueño</th><th>Estado</th><th>Datos</th><th>Última actividad</th><th></th></tr></thead><tbody>
     ${rows.map(c => `<tr><td><b>${esc(c.name)}</b>${c.phone ? `<div class="sub">${esc(c.phone)}</div>` : ''}${c.notes ? `<div class="sub">${esc(c.notes)}</div>` : ''}</td><td>${esc(c.owner_email || '')}<div class="sub">desde ${fdate(c.created_at)}</div></td><td>${st(c)}${c.plan === 'demo' ? '' : `<div class="sub">${esc(planOf(c.plan).name)}</div>`}</td><td>${c.docs}</td><td>${c.last_activity ? fdate(c.last_activity) : '—'}</td><td style="text-align:right">${c.plan === 'demo' ? `<button class="btn sm" data-demo="${esc(c.id)}" style="margin-right:4px">Restablecer demo</button>` : ''}<button class="btn sm" data-pl="${esc(c.id)}">Gestionar</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Todavía no hay empresas</td></tr>'}</tbody></table></div></div>`;
   el.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => platformForm(rows.find(c => c.id === b.dataset.pl)));
   el.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => confirmBox('Restablecer la demostración', 'Se borra lo que los visitantes registraron y se cargan otra vez los datos de ejemplo con fechas de hoy.', 'Restablecer', async () => {
@@ -1318,6 +1319,7 @@ function render(fromData) {
   // Si los datos cambian mientras el usuario escribe, no se borra lo que está escribiendo
   if (fromData && (v === 'pos' || modalOpen())) { if (v === 'pos') VIEW_FN.posRefresh(); return; }
   if (fromData && v === 'facturaNueva') return;
+  if (fromData && v === 'plataforma') return;  // el panel de plataforma se actualiza al abrirlo o al guardar
   if (fromData && v === 'config' && CFG_EDIT) return;  // no borrar lo que se está editando en Configuración
   if (fromData && (v === 'preparar' || (v === 'despacho' && $('#dvSig')))) return;  // no borrar lo que el bodeguero o el transportista está escribiendo
   if (fromData && v === 'app' && /^app\/(pedido|nuevo-cliente|venta)(\/|$)/.test(location.hash.slice(1))) return;
