@@ -76,6 +76,19 @@ tr.click:hover td{background:#f8fafc}
 .muted{color:var(--muted)}
 .empty{padding:34px;text-align:center;color:var(--muted)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.team{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.team.sm{gap:8px}
+.tcard{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;text-align:center}.team.sm .tcard{padding:10px}
+.tph{width:96px;height:96px;margin:0 auto 8px;border-radius:50%;overflow:hidden;background:#16365c;color:#fff;display:grid;place-items:center;font-weight:800;font-size:26px;box-shadow:0 0 0 3px #fff,0 0 0 5px #d5e2f3}
+.team.sm .tph{width:56px;height:56px;font-size:16px}.tph img{width:100%;height:100%;object-fit:cover}
+.tnum{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}.tcard b{display:block;color:#16365c}.ttl{font-size:12.5px;color:#1f5fae;font-weight:600;margin-top:2px}
+.tcard ul{text-align:left;margin:10px 0 0;padding-left:18px;font-size:12.5px;color:#334}.tcard li{margin:3px 0}
+.implbox{border:1px solid #cfe0f5;background:linear-gradient(180deg,#f4f8fe,#fff);border-radius:14px;padding:16px;margin-top:14px}
+.implcols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.implbox ul{margin:4px 0;padding-left:18px;font-size:13px}.implbox ul.no li{color:#8a3b33}
+.implpick{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;border:1px dashed #1f5fae;border-radius:12px;cursor:pointer;font-size:13.5px}.implpick input{margin-top:3px;width:18px;height:18px}
+.prop h3{color:#16365c;margin:18px 0 6px;font-size:14px}.prop .phd{display:flex;justify-content:space-between;border-bottom:2px solid #16365c;padding-bottom:10px}.pbrand{display:flex;gap:8px;align-items:center;font-weight:800;color:#16365c;font-size:16px}.pbrand span{background:#16365c;color:#fff;border-radius:8px;padding:5px 7px;font-size:12px}
+.ptab{width:100%;border-collapse:collapse}.ptab td,.ptab th{border-bottom:1px solid #e3e8ef;padding:7px 6px;vertical-align:top;text-align:left}.ptab .ptot td{font-weight:800;font-size:14px;border-top:2px solid #16365c}
+.pcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}.pcols ul{margin:4px 0 8px;padding-left:18px}.prop .team{margin-top:6px}.prop .tcard{break-inside:avoid}.pfoot2{margin-top:18px;border-top:1px solid #e3e8ef;padding-top:8px;text-align:center;color:#5b6b82;font-size:11px}
+@media(max-width:700px){.team{grid-template-columns:1fr}.team.sm{grid-template-columns:repeat(3,1fr)}.team.sm .tcard ul{display:none}.team.sm .ttl{font-size:11px}.implcols,.pcols{grid-template-columns:1fr}}
 .tab{padding:8px 13px;border-radius:99px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600;font-size:13px}
 .tab.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 .scroll{overflow-x:auto}
@@ -808,21 +821,173 @@ const PLAN_TERMS = [{ m: 1, d: 0, n: 'Mensual' }, { m: 6, d: 0.10, n: '6 meses' 
 const planOf = (id) => PLANS.find(p => p.id === id) || PLANS[0];
 const planTotal = (id, m) => { const t = PLAN_TERMS.find(x => x.m === m) || PLAN_TERMS[0]; return Math.round(planOf(id).price * t.m * (1 - t.d)); };
 const lps = (n) => 'L ' + Number(n).toLocaleString('es-HN', { maximumFractionDigits: 0 });
-let PLAN_M = 12;
+let PLAN_M = 12, PLAN_IMPL = false;
 function plansModal() {
   const co = SBC && SBX.company ? SBX.company.name : (S.config && S.config.tradeName) || '';
   const body = () => `<div class="ptoggle" role="group">${PLAN_TERMS.map(t => `<button data-pm="${t.m}" class="${PLAN_M === t.m ? 'on' : ''}">${t.n}${t.d ? ` <span>−${Math.round(t.d * 100)} %</span>` : ''}</button>`).join('')}</div>
     <div class="pcards">${PLANS.map(p => { const tot = planTotal(p.id, PLAN_M), per = Math.round(tot / PLAN_M), save = p.price * PLAN_M - tot;
-      const msg = `Hola, quiero activar el plan ${p.name} de CONTROL COMERCIAL por ${PLAN_M === 1 ? '1 mes' : PLAN_M + ' meses'} (${lps(tot)})${co ? ' para ' + co : ''}.`;
+      const msg = `Hola, quiero activar el plan ${p.name} de CONTROL COMERCIAL por ${PLAN_M === 1 ? '1 mes' : PLAN_M + ' meses'} (${lps(tot)})${co ? ' para ' + co : ''}.` + (PLAN_IMPL ? ` También quiero agregar la ${IMPL.name}: ${lps(IMPL.price)}, pago único aparte de la mensualidad.` : '');
       return `<div class="pcard ${p.best ? 'best' : ''}">${p.best ? '<div class="ptag">Recomendado</div>' : `<div class="psub">${esc(p.tag)}</div>`}<h3>${esc(p.name)}</h3>
       <div class="pprice">${lps(per)}<small>/mes</small></div><div class="psub">${PLAN_M === 1 ? 'Pago mensual' : `${lps(tot)} cada ${PLAN_M} meses · ahorra ${lps(save)}`}</div>
       <ul>${p.features.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
       <a class="btn ${p.best ? 'p' : ''}" target="_blank" rel="noopener" href="https://wa.me/${SB_WA}?text=${encodeURIComponent(msg)}" style="justify-content:center">Elegir ${esc(p.name)}</a></div>`; }).join('')}</div>
-    <p class="sub" style="text-align:center;margin:10px 0 0">Precios en lempiras. Pago por transferencia o depósito; al confirmar el pago activamos su plan el mismo día.</p>`;
+    <p class="sub" style="text-align:center;margin:10px 0 0">Precios en lempiras. Pago por transferencia o depósito; al confirmar el pago activamos su plan el mismo día.</p>
+    <label class="implpick"><input type="checkbox" id="plImpl" ${PLAN_IMPL ? 'checked' : ''}><span><b>Agregar ${esc(IMPL.name)}</b> · ${lps(IMPL.price)} pago único, aparte de la mensualidad. Opcional: también puede configurar el sistema por su cuenta.</span></label>
+    ${implOfferHtml()}
+    <div class="row" style="justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="plProp">Ver propuesta en PDF</button><button class="btn" id="plTeam">Conocer al equipo</button></div>`;
   openModal(`<div class="mh"><h2>Planes de CONTROL COMERCIAL</h2><button class="x" data-close>×</button></div><div class="mbody" id="plBody">${body()}</div>`);
+  if ($('#acct')) $('#mb').style.zIndex = '70';
   const m = $('#modal'); m.classList.add('wide'); bindClose();
-  const bind = () => document.querySelectorAll('#plBody [data-pm]').forEach(b => b.onclick = () => { PLAN_M = Number(b.dataset.pm); $('#plBody').innerHTML = body(); bind(); });
+  const bind = () => { document.querySelectorAll('#plBody [data-pm]').forEach(b => b.onclick = () => { PLAN_M = Number(b.dataset.pm); $('#plBody').innerHTML = body(); bind(); });
+    $('#plImpl').onchange = () => { PLAN_IMPL = $('#plImpl').checked; $('#plBody').innerHTML = body(); bind(); };
+    $('#plProp').onclick = () => proposalModal({ client: co, plan: 'profesional', months: PLAN_M, impl: PLAN_IMPL });
+    $('#plTeam').onclick = teamModal; };
   bind();
+}
+/* ==== Implementación asistida + 12 meses de soporte (servicio opcional, pago único, separado de la mensualidad) ==== */
+const IMPL = {
+  name: 'Implementación asistida + 12 meses de soporte', price: 2500,
+  forWho: 'Para negocios sin experiencia en sistemas ERP que necesitan ayuda para empezar a trabajar.',
+  includes: ['Configuración inicial de la empresa', 'Creación de usuarios', 'Configuración de roles y permisos', 'Organización de módulos', 'Configuración inicial de productos y categorías', 'Capacitación sobre ventas, compras e inventarios', 'Tutorial de administración del sistema', 'Acompañamiento durante el inicio de operaciones', 'Soporte técnico durante 12 meses'],
+  limits: ['Carga inicial de hasta 200 productos desde Excel', 'Hasta 6 horas de capacitación', 'Soporte por WhatsApp y llamada, de lunes a sábado de 8:00 a. m. a 5:00 p. m.', 'El soporte dura 12 meses desde el día de arranque'],
+  excludes: ['Desarrollos o funciones a la medida', 'Cambios ilimitados al sistema', 'Digitación de inventarios completos o datos históricos', 'Equipo: computadoras, impresoras o lectores']
+};
+const TEAM_DEFAULT = [
+  { id: 'carlos-rivas', name: 'Ing. Carlos Rivas', title: 'Implementación y Capacitación', photo: 'team/carlos-rivas.jpg', duties: ['Configuración inicial de la empresa, usuarios, roles y permisos', 'Carga inicial de productos y categorías', 'Capacitación en ventas, compras e inventarios'] },
+  { id: 'alejandro-gomez', name: 'Ing. Alejandro Gómez', title: 'Soporte Técnico y Acompañamiento', photo: 'team/alejandro-gomez.jpg', duties: ['Acompañamiento durante el inicio de operaciones', 'Soporte técnico durante los 12 meses', 'Atención de consultas y seguimiento'] },
+  { id: 'francisco-velasquez', name: 'Ing. Francisco Velásquez', title: 'Director Comercial y Desarrollo de Negocios', photo: 'team/francisco-velasquez.jpg', duties: ['Propuesta comercial y contratación', 'Planes, pagos y relación con el cliente', 'Desarrollo de negocios y mejoras del servicio'] }
+];
+let TEAM = TEAM_DEFAULT;
+const IMPL_KINDS = { configuracion: 'Configuración', capacitacion: 'Capacitación', atencion: 'Atención de soporte', acompanamiento: 'Acompañamiento', otro: 'Otro' };
+const IMPL_ST = { pending_payment: ['Pendiente de pago', 'y'], implementing: ['En implementación', 'b'], support: ['Soporte activo', 'g'], expired: ['Soporte vencido', 'r'], cancelled: ['Cancelado', 'n'] };
+const IMPL_PAY = { transferencia: 'Transferencia', deposito: 'Depósito', efectivo: 'Efectivo', tarjeta: 'Tarjeta' };
+const dYmd = (d) => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
+const todayYMD = () => new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);  // hora de Honduras
+const addYear = (d) => { if (!d) return ''; const x = new Date(d + 'T12:00:00Z'); x.setUTCFullYear(x.getUTCFullYear() + 1); x.setUTCDate(x.getUTCDate() - 1); return x.toISOString().slice(0, 10); };
+const daysTo = (d) => d ? Math.round((new Date(d + 'T12:00:00Z') - new Date(todayYMD() + 'T12:00:00Z')) / 86400000) : null;
+const implPill = (st) => { const x = IMPL_ST[st] || [st, 'n']; return `<span class="pill ${x[1]}">${esc(x[0])}</span>`; };
+const partnerOf = (id) => TEAM.find(p => p.id === id);
+async function loadTeam() { if (!SBC) return; try { const r = await sbRest('partners?select=*&order=sort.asc'); if (Array.isArray(r) && r.length) TEAM = r.map(p => ({ ...p, duties: p.duties || [] })); } catch (e) { } }
+function teamCards(small) {
+  return `<div class="team ${small ? 'sm' : ''}">${TEAM.map((p, i) => `<div class="tcard"><div class="tph">${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${esc(initials(p.name.replace(/^Ing\.\s*/, '')))}'}))">` : `<span>${esc(initials(p.name.replace(/^Ing\.\s*/, '')))}</span>`}</div>
+    <div class="tnum">Partner ${i + 1}</div><b>${esc(p.name)}</b><div class="ttl">${esc(p.title)}</div>${small ? '' : `<ul>${(p.duties || []).map(d => `<li>${esc(d)}</li>`).join('')}</ul>`}</div>`).join('')}</div>`;
+}
+function implOfferHtml() {
+  return `<div class="implbox"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div><div class="ptag" style="position:static;display:inline-block;margin-bottom:6px">Servicio opcional</div><h3 style="margin:0">${esc(IMPL.name)}</h3><div class="sub">${esc(IMPL.forWho)}</div></div>
+    <div style="text-align:right"><div class="pprice" style="margin:0">${lps(IMPL.price)}</div><div class="sub">pago único · aparte de la mensualidad</div></div></div>
+    <div class="implcols"><div><div class="sec">Incluye</div><ul class="inc">${IMPL.includes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+    <div><div class="sec">Alcance</div><ul>${IMPL.limits.map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="sec">No incluye</div><ul class="no">${IMPL.excludes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
+    <div class="sec">Su equipo de implementación</div>${teamCards(true)}</div>`;
+}
+function teamModal() {
+  openModal(`<div class="mh"><h2>Nuestro equipo</h2><button class="x" data-close>×</button></div><div class="mbody"><p class="sub" style="margin-top:0">Los profesionales que acompañan a cada empresa en CONTROL COMERCIAL.</p>${teamCards(false)}
+    <div style="margin-top:16px">${implOfferHtml()}</div></div><div class="mf"><button class="btn" data-close>Cerrar</button><a class="btn p" target="_blank" rel="noopener" href="https://wa.me/${SB_WA}?text=${encodeURIComponent('Hola, quiero información sobre la ' + IMPL.name + ' de CONTROL COMERCIAL.')}">Pedir información por WhatsApp</a></div>`, 'wide');
+  bindClose(); if ($('#acct')) $('#mb').style.zIndex = '70';
+}
+/* ---- Propuesta comercial (carta / PDF): suscripción y servicio de implementación en líneas separadas ---- */
+function proposalHtml(o) {
+  const p = planOf(o.plan), tot = planTotal(p.id, o.months), t = PLAN_TERMS.find(x => x.m === o.months) || PLAN_TERMS[0];
+  const row = (a, b, c) => `<tr><td>${a}</td><td style="text-align:right;white-space:nowrap">${b}</td><td style="text-align:right;white-space:nowrap"><b>${c}</b></td></tr>`;
+  return `<div class="carta prop"><div class="phd"><div><div class="pbrand"><span>CC</span>CONTROL COMERCIAL</div><div class="sub">ERP comercial en la nube · Honduras</div></div><div style="text-align:right"><b>PROPUESTA COMERCIAL</b><div>Fecha: ${dYmd(todayYMD())}</div><div>Válida por 15 días</div></div></div>
+    <p><b>Para:</b> ${esc(o.client || '________________________')}</p>
+    <h3>1. Suscripción del ERP</h3><table class="ptab"><thead><tr><th>Concepto</th><th style="text-align:right">Precio</th><th style="text-align:right">Monto</th></tr></thead><tbody>
+      ${row(`Plan ${esc(p.name)} · ${o.months === 1 ? 'pago mensual' : o.months + ' meses'}${t.d ? ` (descuento ${Math.round(t.d * 100)} %)` : ''}<div class="sub">${p.features.map(esc).join(' · ')}</div>`, `${lps(p.price)}/mes`, lps(tot))}</tbody></table>
+    ${o.impl ? `<h3>2. Servicio opcional · ${esc(IMPL.name)}</h3><table class="ptab"><tbody>${row(`Pago único, separado de la mensualidad del ERP<div class="sub">${esc(IMPL.forWho)}</div>`, 'Pago único', lps(IMPL.price))}</tbody></table>
+      <div class="pcols"><div><b>Incluye</b><ul>${IMPL.includes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><div><b>Alcance</b><ul>${IMPL.limits.map(x => `<li>${esc(x)}</li>`).join('')}</ul><b>No incluye</b><ul>${IMPL.excludes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` : ''}
+    <h3>${o.impl ? '3' : '2'}. Resumen de pagos</h3><table class="ptab"><tbody>${row('Suscripción del ERP', o.months === 1 ? 'Mensual' : 'Cada ' + o.months + ' meses', lps(tot))}${o.impl ? row('Implementación asistida + 12 meses de soporte', 'Una sola vez', lps(IMPL.price)) : ''}
+      <tr class="ptot"><td colspan="2">Total del primer pago</td><td style="text-align:right">${lps(tot + (o.impl ? IMPL.price : 0))}</td></tr></tbody></table>
+    <p class="sub">${o.impl ? 'El servicio de implementación es opcional y se paga una sola vez; la suscripción del ERP se renueva según el plazo elegido. ' : ''}Precios en lempiras. Pago por transferencia o depósito. Al confirmar el pago activamos su plan el mismo día.</p>
+    <h3>${o.impl ? '4' : '3'}. Equipo</h3>${teamCards(false)}
+    <div class="pfoot2">CONTROL COMERCIAL · WhatsApp +504 8937-7007</div></div>`;
+}
+function proposalModal(pre) {
+  const o = Object.assign({ client: '', plan: 'profesional', months: 12, impl: true }, pre || {});
+  const draw = () => `<div class="form noprint" style="grid-template-columns:2fr 1fr 1fr">
+      <div><label class="f">Cliente</label><input class="in" id="ppC" value="${esc(o.client)}"></div>
+      <div><label class="f">Plan</label><select class="in" id="ppP">${PLANS.map(p => `<option value="${p.id}" ${p.id === o.plan ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+      <div><label class="f">Plazo</label><select class="in" id="ppM">${PLAN_TERMS.map(t => `<option value="${t.m}" ${t.m === o.months ? 'selected' : ''}>${t.n}</option>`).join('')}</select></div></div>
+    <label class="noprint" style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="ppI" ${o.impl ? 'checked' : ''}> Agregar ${esc(IMPL.name)} (${lps(IMPL.price)} pago único)</label>
+    <div id="ppView" style="overflow:auto;border:1px solid var(--line);border-radius:10px">${proposalHtml(o)}</div>`;
+  openModal(`<div class="mh"><h2>Propuesta comercial</h2><button class="x" data-close>×</button></div><div class="mbody" id="ppBody">${draw()}</div>
+    <div class="mf"><button class="btn" data-close>Cerrar</button><button class="btn p" id="ppPrint">Imprimir o guardar PDF</button></div>`, 'wide');
+  bindClose(); if ($('#acct')) $('#mb').style.zIndex = '70';
+  const upd = () => { o.client = $('#ppC').value; o.plan = $('#ppP').value; o.months = Number($('#ppM').value); o.impl = $('#ppI').checked; $('#ppView').innerHTML = proposalHtml(o); };
+  ['#ppC', '#ppP', '#ppM', '#ppI'].forEach(s => { $(s).oninput = upd; $(s).onchange = upd; });
+  $('#ppPrint').onclick = () => { upd(); let box = $('#printBox'); if (!box) { box = document.createElement('div'); box.id = 'printBox'; document.body.appendChild(box); } box.innerHTML = proposalHtml(o); printAs('pr-carta'); };
+}
+/* ---- Vista del cliente: Mi implementación (solo lectura) ---- */
+async function myImplModal() {
+  openModal(`<div class="mh"><h2>Mi implementación</h2><button class="x" data-close>×</button></div><div class="mbody" id="miBody"><p class="sub">Cargando…</p></div><div class="mf"><button class="btn" data-close>Cerrar</button></div>`, 'wide'); bindClose();
+  let s = null, ev = [];
+  try { const r = await sbRpc('my_impl', { p_company: SBX.company.id }); s = Array.isArray(r) ? r[0] : r; if (s) ev = await sbRpc('impl_events_of', { p_service: s.id }) || []; } catch (e) { s = null; }
+  const box = $('#miBody'); if (!box) return;
+  if (!s) { box.innerHTML = `<p style="margin-top:0">Su empresa todavía no tiene contratado este servicio. Es opcional: puede seguir configurando el sistema por su cuenta.</p>${implOfferHtml()}
+      <a class="btn p" style="margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/${SB_WA}?text=${encodeURIComponent('Hola, quiero contratar la ' + IMPL.name + ' (' + lps(IMPL.price) + ') para ' + SBX.company.name + '.')}">Contratar por WhatsApp</a>`; return; }
+  const left = daysTo(s.support_end), lp = partnerOf(s.lead_partner);
+  box.innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b>${esc(IMPL.name)}</b><div class="sub">Contratado el ${dYmd(s.contracted_at)} · ${lps(s.price)} pago único${s.paid_at ? ' · pagado el ' + dYmd(s.paid_at) : ''}</div></div>${implPill(s.effective_status)}</div>
+    ${infoRows([['Inicio del soporte', s.support_start ? dYmd(s.support_start) : 'Se define el día de arranque'], ['Fin del soporte', s.support_end ? dYmd(s.support_end) + (left != null && left >= 0 ? ` · quedan ${left} días` : '') : '—'], ['Partner responsable', lp ? `${esc(lp.name)} · ${esc(lp.title)}` : '—']])}
+    <div class="sec">Capacitaciones y atenciones</div>${ev.length ? `<div class="scroll"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Tema</th><th>Partner</th><th class="num">Min.</th></tr></thead><tbody>${ev.map(e => `<tr><td>${dYmd(e.at)}</td><td>${esc(IMPL_KINDS[e.kind] || e.kind)}</td><td>${esc(e.topic)}${e.notes ? `<div class="sub">${esc(e.notes)}</div>` : ''}</td><td>${esc((partnerOf(e.partner_id) || {}).name || '')}</td><td class="num">${e.minutes || ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="sub">Todavía no hay actividades registradas.</p>'}
+    <div class="sec">Su equipo</div>${teamCards(true)}
+    <a class="btn" style="margin-top:12px;background:#0f7a5f;color:#fff;border-color:#0f7a5f" target="_blank" rel="noopener" href="https://wa.me/${SB_WA}?text=${encodeURIComponent('Hola, necesito soporte de CONTROL COMERCIAL para ' + SBX.company.name + '.')}">Pedir soporte por WhatsApp</a>`;
+}
+/* ---- Panel de plataforma: contratación, pago, fechas, estado e historial ---- */
+function implForm(c, s, onDone) {
+  s = s || { company_id: c.id, plan_at_hire: c.plan, contracted_at: todayYMD(), price: IMPL.price, status: 'pending_payment', lead_partner: 'carlos-rivas' };
+  const v = (x) => esc(x == null ? '' : x);
+  openModal(`<div class="mh"><h2>Implementación · ${esc(c.name)}</h2><button class="x" data-close>×</button></div>
+  <div class="mbody"><p class="sub" style="margin-top:0">${esc(IMPL.name)} · ${lps(IMPL.price)} pago único. Se registra aparte de la mensualidad del ERP; no cambia el plan ni la suscripción.</p>
+    <div class="form">
+      <div><label class="f">Fecha de contratación</label><input class="in" type="date" id="ipC" value="${v(s.contracted_at)}"></div>
+      <div><label class="f">Monto (L)</label><input class="in" id="ipAmt" inputmode="decimal" value="${v(s.price)}"></div>
+      <div><label class="f">Estado</label><select class="in" id="ipS">${['pending_payment', 'implementing', 'support', 'cancelled'].map(k => `<option value="${k}" ${s.status === k ? 'selected' : ''}>${IMPL_ST[k][0]}</option>`).join('')}</select></div>
+      <div><label class="f">Fecha de pago</label><input class="in" type="date" id="ipPd" value="${v(s.paid_at)}"></div>
+      <div><label class="f">Forma de pago</label><select class="in" id="ipPm"><option value="">—</option>${Object.entries(IMPL_PAY).map(([k, n]) => `<option value="${k}" ${s.payment_method === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div><label class="f">Referencia del pago</label><input class="in" id="ipRef" value="${v(s.payment_ref)}" placeholder="Ej. BAC 123456"></div>
+      <div><label class="f">Inicio del soporte (arranque)</label><input class="in" type="date" id="ipSt" value="${v(s.support_start)}"></div>
+      <div><label class="f">Fin del soporte</label><input class="in" id="ipEnd" disabled value="${s.support_start ? dYmd(addYear(s.support_start)) : 'Se calcula: inicio + 12 meses'}"></div>
+      <div><label class="f">Partner responsable</label><select class="in" id="ipL">${TEAM.map(p => `<option value="${p.id}" ${s.lead_partner === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+      <div style="grid-column:1/-1"><label class="f">Notas</label><input class="in" id="ipN" value="${v(s.notes)}"></div></div>
+    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="ipPayNow">Registrar pago hoy</button><button class="btn sm" id="ipStartNow">Arranque hoy (inicia soporte)</button></div>
+    ${s.id ? `<div class="sec">Capacitaciones y atenciones</div><div id="ipEv" class="sub">Cargando…</div>
+      <div class="form" style="margin-top:8px;grid-template-columns:1fr 1fr 1fr 1fr">
+        <div><label class="f">Fecha</label><input class="in" type="date" id="evAt" value="${todayYMD()}"></div>
+        <div><label class="f">Tipo</label><select class="in" id="evK">${Object.entries(IMPL_KINDS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
+        <div><label class="f">Partner</label><select class="in" id="evP">${TEAM.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+        <div><label class="f">Minutos</label><input class="in" id="evMin" inputmode="numeric" placeholder="60"></div>
+        <div style="grid-column:1/3"><label class="f">Tema *</label><input class="in" id="evT" placeholder="Ej. Capacitación de punto de venta"></div>
+        <div style="grid-column:3/5"><label class="f">Nota</label><input class="in" id="evN"></div></div>
+      <button class="btn sm" id="evAdd" style="margin-top:8px">+ Registrar actividad</button>` : '<p class="sub">Guarde la contratación para registrar capacitaciones y atenciones.</p>'}</div>
+  <div class="mf"><button class="btn" id="ipProp">Propuesta comercial</button><button class="btn" data-close>Cerrar</button><button class="btn p" id="ipOk">Guardar</button></div>`, 'wide');
+  bindClose();
+  const endUpd = () => { $('#ipEnd').value = $('#ipSt').value ? dYmd(addYear($('#ipSt').value)) : 'Se calcula: inicio + 12 meses'; };
+  $('#ipSt').oninput = endUpd; $('#ipSt').onchange = endUpd;
+  $('#ipPayNow').onclick = () => { $('#ipPd').value = todayYMD(); if (!$('#ipPm').value) $('#ipPm').value = 'transferencia'; if ($('#ipS').value === 'pending_payment') $('#ipS').value = 'implementing'; };
+  $('#ipStartNow').onclick = () => { $('#ipSt').value = todayYMD(); endUpd(); if (!$('#ipPd').value) return toast('Primero registre el pago.', true); $('#ipS').value = 'support'; };
+  $('#ipProp').onclick = () => proposalModal({ client: c.name, plan: c.plan === 'demo' ? 'profesional' : c.plan, months: 12, impl: true });
+  $('#ipOk').onclick = async () => {
+    const amt = Number(String($('#ipAmt').value).replace(',', '.')); if (isNaN(amt) || amt < 0) return toast('Monto no válido.', true);
+    const st = $('#ipS').value; if ((st === 'implementing' || st === 'support') && !$('#ipPd').value) return toast('Registre la fecha de pago de ' + lps(IMPL.price) + ' antes de iniciar.', true);
+    if (st === 'support' && !$('#ipSt').value) return toast('Indique la fecha de inicio del soporte.', true);
+    $('#ipOk').disabled = true;
+    try { const id = await sbRpc('admin_impl_save', { p: { id: s.id || '', company_id: c.id, plan_at_hire: s.plan_at_hire || c.plan, contracted_at: $('#ipC').value, price: amt, status: st, paid_at: $('#ipPd').value, payment_method: $('#ipPm').value, payment_ref: $('#ipRef').value.trim(), support_start: $('#ipSt').value, lead_partner: $('#ipL').value, notes: $('#ipN').value.trim() } });
+      toast('Implementación guardada'); const list = await sbRpc('admin_impl_list').catch(() => []); const ns = (list || []).find(x => x.id === id);
+      if (onDone) onDone(list); if (!s.id && ns) implForm(c, ns, onDone); else closeModal(); } catch (e) { toast(e.message, true); $('#ipOk').disabled = false; }
+  };
+  if (!s.id) return;
+  const loadEv = async () => { const box = $('#ipEv'); if (!box) return; let ev = []; try { ev = await sbRpc('impl_events_of', { p_service: s.id }) || []; } catch (e) { box.textContent = e.message; return; }
+    const mins = ev.reduce((a, e) => a + (Number(e.minutes) || 0), 0);
+    box.outerHTML = `<div id="ipEv">${ev.length ? `<div class="sub">${ev.length} actividades · ${Math.floor(mins / 60)} h ${mins % 60} min registradas</div><div class="scroll"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Tema</th><th>Partner</th><th class="num">Min.</th><th></th></tr></thead><tbody>${ev.map(e => `<tr><td>${dYmd(e.at)}</td><td>${esc(IMPL_KINDS[e.kind] || e.kind)}</td><td>${esc(e.topic)}${e.notes ? `<div class="sub">${esc(e.notes)}</div>` : ''}</td><td>${esc((partnerOf(e.partner_id) || {}).name || '')}</td><td class="num">${e.minutes || ''}</td><td><button class="btn sm" data-evdel="${e.id}" title="Borrar">×</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="sub">Sin actividades todavía.</p>'}</div>`;
+    document.querySelectorAll('#modal [data-evdel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = '¿Borrar?'; return; } try { await sbRpc('admin_impl_event_delete', { p_id: b.dataset.evdel }); loadEv(); } catch (e) { toast(e.message, true); } });
+  };
+  loadEv();
+  $('#evAdd').onclick = async () => {
+    const topic = $('#evT').value.trim(); if (topic.length < 2) return toast('Escriba el tema de la actividad.', true);
+    const mins = $('#evMin').value.trim(); if (mins && !/^\d+$/.test(mins)) return toast('Minutos: solo números.', true);
+    $('#evAdd').disabled = true;
+    try { await sbRpc('admin_impl_event_add', { p: { service_id: s.id, at: $('#evAt').value, kind: $('#evK').value, topic, partner_id: $('#evP').value, minutes: mins, notes: $('#evN').value.trim() } });
+      $('#evT').value = ''; $('#evN').value = ''; $('#evMin').value = ''; toast('Actividad registrada'); loadEv(); } catch (e) { toast(e.message, true); }
+    $('#evAdd').disabled = false;
+  };
 }
 document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-plans]'); if (t) { e.preventDefault(); plansModal(); } });
 function sbBanner() {
@@ -873,12 +1038,14 @@ function acctShow() {
       <div><label class="f">Contraseña</label><input class="in" id="acPass" type="password" autocomplete="current-password"></div></div>
       <button class="btn p" id="acGo" style="width:100%;margin-top:14px;justify-content:center">Entrar</button>
       <div class="row" style="justify-content:space-between;margin-top:14px"><a href="javascript:void 0" id="acSwap" class="sub">Crear cuenta nueva</a><a href="javascript:void 0" id="acForgot" class="sub">¿Olvidó su contraseña?</a></div>
-      ${SB_DEMO ? '<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px;text-align:center"><div class="sub" style="margin-bottom:8px">¿Quiere conocerlo primero?</div><button class="btn" id="acDemo" style="width:100%;justify-content:center">Probar la demostración</button></div>' : ''}`);
+      ${SB_DEMO ? '<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px;text-align:center"><div class="sub" style="margin-bottom:8px">¿Quiere conocerlo primero?</div><button class="btn" id="acDemo" style="width:100%;justify-content:center">Probar la demostración</button></div>' : ''}
+      <p class="sub" style="text-align:center;margin:12px 0 0"><a href="javascript:void 0" id="acPlans">Planes y precios</a> · <a href="javascript:void 0" id="acTeam">Nuestro equipo</a></p>`);
   }
   const go = $('#acGo'); if (go) go.onclick = acctSubmit;
   g.querySelectorAll('input').forEach(i => i.onkeydown = (e) => { if (e.key === 'Enter') (go || $('#acNewCo')).click(); });
   const sw = $('#acSwap'); if (sw) sw.onclick = () => { ACCT.mode = ACCT.mode === 'signup' ? 'login' : 'signup'; acctShow(); };
   const fg = $('#acForgot'); if (fg) fg.onclick = acctForgot;
+  const tm = $('#acTeam'); if (tm) tm.onclick = teamModal; const pl0 = $('#acPlans'); if (pl0) pl0.onclick = plansModal;
   const dm = $('#acDemo'); if (dm) dm.onclick = async () => { dm.disabled = true; dm.textContent = 'Entrando…'; await sbDemoLogin(); const d2 = $('#acDemo'); if (d2) { d2.disabled = false; d2.textContent = 'Probar la demostración'; } };
   g.querySelectorAll('[data-co]').forEach(b => b.onclick = () => sbOpenCompany(SBX.companies.find(c => c.id === b.dataset.co)));
   const nc = $('#acNewCo'); if (nc) nc.onclick = async () => { const n = $('#acBiz').value.trim(); if (n.length < 2) return toast('Escriba el nombre del negocio.', true); try { nc.disabled = true; await sbNewCompany(n, $('#acTel').value); } catch (e) { toast(e.message, true); nc.disabled = false; } };
@@ -979,10 +1146,11 @@ async function pwaInstall() {
 }
 function acctButtons(box) {
   if (!SBC || !SBX.sess || !box) return; const d = document.createElement('div'); d.style.cssText = 'display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)';
-  d.innerHTML = `<div class="sub">Cuenta: <b>${esc(SBX.sess.user.email)}</b></div>${SBX.admin ? '<a class="btn" href="#plataforma" id="acPlat">Panel de plataforma</a>' : ''}${SBX.companies.length > 1 ? '<button class="btn" id="acSwCo">Cambiar de empresa</button>' : ''}${isDemoCo() ? '' : '<button class="btn" id="acAddCo">Agregar otra empresa</button>'}${pwaInstalled() ? '' : '<button class="btn" id="acInst">Instalar app en este equipo</button>'}${isDemoCo() ? '' : '<button class="btn" id="acPwd">Cambiar contraseña</button>'}<button class="btn d" id="acLogout">Cerrar sesión de la cuenta</button>`;
+  d.innerHTML = `<div class="sub">Cuenta: <b>${esc(SBX.sess.user.email)}</b></div>${SBX.admin ? '<a class="btn" href="#plataforma" id="acPlat">Panel de plataforma</a>' : ''}${SBX.companies.length > 1 ? '<button class="btn" id="acSwCo">Cambiar de empresa</button>' : ''}${isDemoCo() ? '' : '<button class="btn" id="acAddCo">Agregar otra empresa</button>'}${pwaInstalled() ? '' : '<button class="btn" id="acInst">Instalar app en este equipo</button>'}${isDemoCo() ? '' : '<button class="btn" id="acImpl">Mi implementación y soporte</button>'}<button class="btn" id="acTeamB">Nuestro equipo</button>${isDemoCo() ? '' : '<button class="btn" id="acPwd">Cambiar contraseña</button>'}<button class="btn d" id="acLogout">Cerrar sesión de la cuenta</button>`;
   box.appendChild(d); const pl = d.querySelector('#acPlat'); if (pl) pl.onclick = () => closeModal();
   const sc = d.querySelector('#acSwCo'); if (sc) sc.onclick = () => { LS.removeItem('cc_sb_company'); location.hash = ''; location.reload(); };
   d.querySelector('#acLogout').onclick = sbLogout;
+  const ai = d.querySelector('#acImpl'); if (ai) ai.onclick = () => { closeModal(); myImplModal(); }; d.querySelector('#acTeamB').onclick = () => { closeModal(); teamModal(); };
   const ins = d.querySelector('#acInst'); if (ins) ins.onclick = () => { closeModal(); pwaInstall(); };
   if (d.querySelector('#acPwd')) d.querySelector('#acPwd').onclick = () => { closeModal(); ACCT.mode = 'reset'; acctShow(); const g = $('#acct'); const x = document.createElement('p'); x.className = 'sub'; x.style.cssText = 'text-align:center;margin:10px 0 0'; x.innerHTML = '<a href="javascript:void 0">Cancelar</a>'; g.querySelector('.gcard').appendChild(x); x.querySelector('a').onclick = () => g.remove(); };
   if (d.querySelector('#acAddCo')) d.querySelector('#acAddCo').onclick = async () => { closeModal(); try { await sbLoadCompanies(); } catch (e) { } ACCT.mode = 'company'; acctShow(); const g = $('#acct'); if (g && !g.querySelector('#acBack')) { const x = document.createElement('p'); x.className = 'sub'; x.style.cssText = 'text-align:center;margin:10px 0 0'; x.innerHTML = '<a href="javascript:void 0" id="acBack">← Volver a ' + esc(SBX.company.name) + '</a>'; g.querySelector('.gcard').appendChild(x); x.querySelector('a').onclick = () => g.remove(); } };
@@ -996,17 +1164,40 @@ function acctMenu() {
   bindClose(); acctButtons($('#acBox'));
 }
 /* ---- Panel de la plataforma (solo para el dueño del sistema) ---- */
+let PLAT_TAB = 'co';
 const viewPlataforma = async (el) => {
   if (!SBC || !SBX.admin) { el.innerHTML = '<div class="empty">Solo para la administración de la plataforma.</div>'; return; }
-  el.innerHTML = `<div class="top"><div><h1>Plataforma</h1><div class="sub">Empresas que usan CONTROL COMERCIAL, pruebas y pagos</div></div></div><div class="card"><div id="plList" class="pad sub">Cargando…</div></div>`;
-  let rows = []; try { rows = await sbRpc('admin_companies'); } catch (e) { const pe = el.querySelector('#plList'); if (pe) pe.textContent = e.message; return; }
+  el.innerHTML = `<div class="top"><div><h1>Plataforma</h1><div class="sub">Empresas que usan CONTROL COMERCIAL, pruebas, pagos e implementaciones</div></div></div><div class="card"><div id="plList" class="pad sub">Cargando…</div></div>`;
+  let rows = [], impls = null;
+  try { [rows, impls] = await Promise.all([sbRpc('admin_companies'), sbRpc('admin_impl_list').catch(() => null)]); } catch (e) { const pe = el.querySelector('#plList'); if (pe) pe.textContent = e.message; return; }
   if (!el.isConnected || !el.querySelector('#plList')) return;  // otra carga más nueva ya reemplazó esta pantalla
   const now = Date.now(); const d = (t) => t ? Math.ceil((new Date(t).getTime() - now) / 86400000) : null;
   const st = (c) => c.plan === 'demo' ? '<span class="pill b">Demostración</span>' : c.status === 'suspended' ? '<span class="pill r">Suspendida</span>' : c.status === 'trial' ? (d(c.trial_ends_at) > 0 ? `<span class="pill b">Prueba · ${d(c.trial_ends_at)} d</span>` : '<span class="pill r">Prueba vencida</span>') : (c.paid_until && d(c.paid_until) + 5 <= 0 ? '<span class="pill r">Pago vencido</span>' : `<span class="pill g">Activa${c.paid_until ? ' · hasta ' + fdate(c.paid_until) : ''}</span>`);
   const totals = { all: rows.length, trial: rows.filter(c => c.status === 'trial').length, active: rows.filter(c => c.status === 'active').length };
-  el.querySelector('#plList').outerHTML = `<div id="plList"><div class="pad sub">${totals.all} empresas · ${totals.active} activas · ${totals.trial} en prueba</div><div class="scroll"><table><thead><tr><th>Empresa</th><th>Dueño</th><th>Estado</th><th>Datos</th><th>Última actividad</th><th></th></tr></thead><tbody>
-    ${rows.map(c => `<tr><td><b>${esc(c.name)}</b>${c.phone ? `<div class="sub">${esc(c.phone)}</div>` : ''}${c.notes ? `<div class="sub">${esc(c.notes)}</div>` : ''}</td><td>${esc(c.owner_email || '')}<div class="sub">desde ${fdate(c.created_at)}</div></td><td>${st(c)}${c.plan === 'demo' ? '' : `<div class="sub">${esc(planOf(c.plan).name)}</div>`}</td><td>${c.docs}</td><td>${c.last_activity ? fdate(c.last_activity) : '—'}</td><td style="text-align:right">${c.plan === 'demo' ? `<button class="btn sm" data-demo="${esc(c.id)}" style="margin-right:4px">Restablecer demo</button>` : ''}<button class="btn sm" data-pl="${esc(c.id)}">Gestionar</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Todavía no hay empresas</td></tr>'}</tbody></table></div></div>`;
+  const implOn = Array.isArray(impls); const implOf = (cid) => implOn ? impls.find(x => x.company_id === cid && x.status !== 'cancelled') || impls.find(x => x.company_id === cid) : null;
+  const implCell = (c) => { if (!implOn || c.plan === 'demo') return ''; const x = implOf(c.id); if (!x) return '<span class="sub">No contratada</span>'; const left = daysTo(x.support_end);
+    return implPill(x.effective_status) + (x.effective_status === 'support' && left != null ? `<div class="sub">${left} días de soporte</div>` : ''); };
+  const tabs = `<div class="tabs pad" style="padding-bottom:0"><button data-pt="co" class="tab ${PLAT_TAB === 'co' ? 'on' : ''}">Empresas</button>${implOn ? `<button data-pt="impl" class="tab ${PLAT_TAB === 'impl' ? 'on' : ''}">Implementaciones (${impls.length})</button><button data-pt="team" class="tab ${PLAT_TAB === 'team' ? 'on' : ''}">Equipo</button>` : ''}</div>`;
+  let body = '';
+  if (PLAT_TAB === 'impl' && implOn) {
+    const act = impls.filter(x => x.effective_status === 'support'), soon = act.filter(x => daysTo(x.support_end) <= 30), pend = impls.filter(x => x.status === 'pending_payment');
+    const cobrado = impls.filter(x => x.paid_at).reduce((a, x) => a + Number(x.price || 0), 0);
+    body = `<div class="pad sub">${impls.length} contrataciones · ${act.length} con soporte activo · ${pend.length} pendientes de pago · ${lps(cobrado)} cobrados en implementaciones${soon.length ? ` · <b style="color:#8a5200">${soon.length} por vencer en 30 días</b>` : ''}</div>
+      <div class="scroll"><table><thead><tr><th>Empresa</th><th>Contratación</th><th>Pago (L 2,500)</th><th>Soporte</th><th>Estado</th><th>Responsable</th><th class="num">Actividades</th><th></th></tr></thead><tbody>
+      ${impls.map(x => `<tr><td><b>${esc(x.company_name)}</b>${x.plan_at_hire ? `<div class="sub">Plan al contratar: ${esc(planOf(x.plan_at_hire).name)}</div>` : ''}</td><td>${dYmd(x.contracted_at)}</td><td>${x.paid_at ? `${lps(x.price)}<div class="sub">${dYmd(x.paid_at)}${x.payment_method ? ' · ' + esc(IMPL_PAY[x.payment_method] || x.payment_method) : ''}${x.payment_ref ? ' · ' + esc(x.payment_ref) : ''}</div>` : '<span class="pill y">Pendiente</span>'}</td>
+        <td>${x.support_start ? `${dYmd(x.support_start)} al ${dYmd(x.support_end)}${x.effective_status === 'support' ? `<div class="sub">quedan ${daysTo(x.support_end)} días</div>` : ''}` : '<span class="sub">Sin arranque</span>'}</td><td>${implPill(x.effective_status)}</td><td>${esc((partnerOf(x.lead_partner) || {}).name || '—')}</td><td class="num">${x.events}${x.last_event ? `<div class="sub">última ${dYmd(x.last_event)}</div>` : ''}</td>
+        <td style="text-align:right"><button class="btn sm" data-impl="${esc(x.company_id)}" data-sid="${esc(x.id)}">Ver</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">Todavía no hay implementaciones contratadas. Regístrelas desde la pestaña Empresas.</td></tr>'}</tbody></table></div>`;
+  } else if (PLAT_TAB === 'team' && implOn) {
+    body = `<div class="pad">${teamCards(false)}<p class="sub">Partners del servicio ${esc(IMPL.name)}. Cada capacitación o atención se registra con el partner responsable.</p></div>`;
+  } else {
+    body = `<div class="pad sub">${totals.all} empresas · ${totals.active} activas · ${totals.trial} en prueba</div><div class="scroll"><table><thead><tr><th>Empresa</th><th>Dueño</th><th>Estado</th>${implOn ? '<th>Implementación</th>' : ''}<th>Datos</th><th>Última actividad</th><th></th></tr></thead><tbody>
+    ${rows.map(c => `<tr><td><b>${esc(c.name)}</b>${c.phone ? `<div class="sub">${esc(c.phone)}</div>` : ''}${c.notes ? `<div class="sub">${esc(c.notes)}</div>` : ''}</td><td>${esc(c.owner_email || '')}<div class="sub">desde ${fdate(c.created_at)}</div></td><td>${st(c)}${c.plan === 'demo' ? '' : `<div class="sub">${esc(planOf(c.plan).name)}</div>`}</td>${implOn ? `<td>${implCell(c)}</td>` : ''}<td>${c.docs}</td><td>${c.last_activity ? fdate(c.last_activity) : '—'}</td><td style="text-align:right">${c.plan === 'demo' ? `<button class="btn sm" data-demo="${esc(c.id)}" style="margin-right:4px">Restablecer demo</button>` : ''}<button class="btn sm" data-pl="${esc(c.id)}">Gestionar</button>${implOn && c.plan !== 'demo' ? `<button class="btn sm" data-impl="${esc(c.id)}" style="margin-left:4px">Implementación</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Todavía no hay empresas</td></tr>'}</tbody></table></div>`;
+  }
+  el.querySelector('#plList').outerHTML = `<div id="plList">${tabs}${body}</div>`;
+  el.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { PLAT_TAB = b.dataset.pt; viewPlataforma(el); });
   el.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => platformForm(rows.find(c => c.id === b.dataset.pl)));
+  el.querySelectorAll('[data-impl]').forEach(b => b.onclick = () => { const c = rows.find(x => x.id === b.dataset.impl) || { id: b.dataset.impl, name: (impls.find(x => x.company_id === b.dataset.impl) || {}).company_name, plan: 'basico' };
+    const sv = b.dataset.sid ? impls.find(x => x.id === b.dataset.sid) : implOf(c.id); implForm(c, sv, () => { setTimeout(() => { if (!modalOpen()) render(); }, 0); }); });
   el.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => confirmBox('Restablecer la demostración', 'Se borra lo que los visitantes registraron y se cargan otra vez los datos de ejemplo con fechas de hoy.', 'Restablecer', async () => {
     try { b.disabled = true; const n = await demoReset(b.dataset.demo); toast('Demostración restablecida (' + n + ' registros)'); render(); } catch (e) { toast(e.message, true); b.disabled = false; } }));
 };
@@ -1392,7 +1583,7 @@ function openModal(html, small) {
   const m = $('#modal'); m.className = 'modal' + (small === 'wide' ? ' wide' : small ? ' sm' : ''); m.innerHTML = html; $('#mb').classList.add('on');
   setTimeout(() => { if (m.contains(document.activeElement)) return; const f = m.querySelector('[autofocus]'); if (f) f.focus(); }, 30);  // no roba el foco si ya se está escribiendo
 }
-function closeModal() { $('#mb').classList.remove('on'); $('#modal').innerHTML = ''; }
+function closeModal() { $('#mb').classList.remove('on'); $('#mb').style.zIndex = ''; $('#modal').innerHTML = ''; }
 function modalOpen() { return $('#mb').classList.contains('on'); }
 $('#mb').addEventListener('mousedown', e => { if (e.target.id === 'mb') closeModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalOpen()) closeModal(); });
@@ -8014,7 +8205,7 @@ function scanUnknown(code, api, after, o = {}) {
       <div class="row" style="gap:10px;margin-top:10px;align-items:center"><div id="qpPh" class="qpph">Sin foto</div><button class="btn sm" id="qpShot">Tomar foto con la cámara</button></div>
       <div class="sub" style="margin-top:6px">Código de barras: <b>${esc(code)}</b>. Lo demás (unidades, mínimos, proveedor) se completa después en Productos.</div>
       <div class="row" style="gap:8px;margin-top:10px"><button class="btn p" id="qpOk">Guardar producto</button><button class="btn" id="qpNo">Cancelar</button></div>`);
-    setTimeout(() => $('#qpN').focus(), 50);
+    setTimeout(() => { const f = $('#qpN'); if (f) f.focus(); }, 50);
     $('#qpShot').onclick = () => { photo = api.frame(360); if (photo) $('#qpPh').innerHTML = `<img src="${photo}" alt="Foto del producto">`; };
     $('#qpNo').onclick = () => { api.msg('Apunte al código de barras'); api.resume(); };
     $('#qpOk').onclick = async () => {
