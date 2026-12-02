@@ -6655,19 +6655,28 @@ function supervisorPinForm() {
     const cfg = clone(S.config); cfg.supervisorPinSalt = uid(); cfg.supervisorPinHash = await hashPin(n, cfg.supervisorPinSalt); await putConfig(cfg); closeModal(); toast('PIN de supervisor guardado');
   };
 }
+// Retomar en este equipo una caja abierta en otro (otra computadora, celular o la otra dirección del sistema)
+function resumeCash(id) {
+  const c = S.cashSessions.find(x => x.id === id && x.status === 'open'); if (!c) return toast('Esa caja ya no está abierta.', true);
+  LS.setItem(CASH_KEY, c.id); closeModal(); toast(`${c.register} (${c.number}) continúa en este equipo`); render(); setTimeout(cashPanel, 50);
+}
 function openCashForm() {
   const regs = [...new Set(S.cashSessions.map(c => c.register))];
+  const openElse = S.cashSessions.filter(c => c.status === 'open').sort((a, b) => String(b.openedAt).localeCompare(String(a.openedAt)));
   openModal(`<div class="mh"><h2>Apertura de caja</h2><button class="x" data-close>×</button></div>
   <div class="mbody"><div class="form"><div><label class="f">Cajero *</label><input class="in" id="ocName" value="${esc((usersOn() && curUser() ? curUser().name : '') || S.config.lastCashier || '')}"></div>
     <div><label class="f">Caja</label><input class="in" id="ocReg" list="ocRegL" value="${esc((curTerminal() || {}).register || regs[0] || 'Caja 1')}"><datalist id="ocRegL">${regs.map(r => `<option value="${esc(r)}">`).join('')}</datalist></div>
     <div><label class="f">Fondo inicial (efectivo) *</label><input class="in" id="ocFund" inputmode="decimal" placeholder="0.00"></div></div>
-    <p class="sub">Cada cajero trabaja con su propia sesión en este dispositivo hasta cerrarla.</p></div>
+    <p class="sub">Cada cajero trabaja con su propia sesión en este dispositivo hasta cerrarla.</p>
+    ${openElse.length ? `<div class="sec">Cajas abiertas en otro equipo o navegador</div><div style="display:grid;gap:6px">${openElse.map(c => `<div class="row" style="justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px"><div><b>${esc(c.register)}</b> · ${esc(c.number)}<div class="sub">${esc(c.cashier)} · abierta ${fdt(c.openedAt)}</div></div><button class="btn sm p" data-resume="${esc(c.id)}">Continuar aquí</button></div>`).join('')}</div><p class="sub">Use "Continuar aquí" para seguir vendiendo o para hacer el cierre de esa caja desde este equipo.</p>` : ''}</div>
   <div class="mf"><button class="btn" data-close>Cancelar</button><button class="btn g" id="ocOk">Abrir caja</button></div>`, true);
   bindClose();
+  document.querySelectorAll('#modal [data-resume]').forEach(b => b.onclick = () => resumeCash(b.dataset.resume));
   $('#ocOk').onclick = async () => {
     const name = $('#ocName').value.trim(); const reg = $('#ocReg').value.trim() || 'Caja 1'; const f = Number($('#ocFund').value.replace(',', '.'));
     if (name.length < 3) return toast('Escriba el nombre del cajero.', true); if ($('#ocFund').value.trim() === '' || isNaN(f) || f < 0) return toast('Escriba el fondo inicial (puede ser 0).', true);
-    if (S.cashSessions.some(c => c.status === 'open' && c.register.toLowerCase() === reg.toLowerCase())) return toast(`${reg} ya tiene una sesión abierta. Ciérrela o use otra caja.`, true);
+    const busy = S.cashSessions.find(c => c.status === 'open' && c.register.toLowerCase() === reg.toLowerCase());
+    if (busy) return confirmBox(`${busy.register} ya está abierta`, `La abrió ${esc(busy.cashier)} el ${fdt(busy.openedAt)} (${esc(busy.number)}), en este u otro equipo. Puede continuar esa misma caja aquí, para seguir vendiendo o para cerrarla con su arqueo. Si quiere una caja nueva, cambie el nombre (por ejemplo Caja 2).`, 'Continuar esa caja aquí', () => resumeCash(busy.id));
     $('#ocOk').disabled = true;
     try { const cs = { id: uid(), number: await nextNumber('cashNext', 'CJ-', 6), cashier: name, register: reg, openingFund: r2(f), openedAt: nowIso(), status: 'open', moves: [], counts: [], createdAt: nowIso() };
       await put('cashSessions', cs); LS.setItem(CASH_KEY, cs.id);
