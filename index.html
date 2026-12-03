@@ -824,8 +824,8 @@ async function demoReset(companyId) {
 }
 /* ---- Planes y precios (cambiar aquí) ---- */
 const PLANS = [
-  { id: 'basico', name: 'Básico', price: 499, tag: 'Para empezar', features: ['1 empresa · 2 usuarios', '1 bodega', 'Punto de venta y facturación SAR', 'Inventario, clientes y cotizaciones', 'Escáner con la cámara', 'Respaldo de datos'] },
-  { id: 'profesional', name: 'Profesional', price: 899, tag: 'El más elegido', best: true, features: ['Todo lo del Básico', '5 usuarios con permisos', '3 bodegas', 'App de vendedores (hasta 3)', 'Cuentas por cobrar y por pagar', 'Finanzas y reportes gerenciales'] },
+  { id: 'basico', name: 'Básico', price: 499, tag: 'Para empezar', features: ['1 empresa · 2 usuarios', '1 bodega', 'Punto de venta y facturación SAR', 'Inventario, clientes y cotizaciones', 'Finanzas y reportes', 'Escáner con la cámara y respaldo'] },
+  { id: 'profesional', name: 'Profesional', price: 899, tag: 'El más elegido', best: true, features: ['Todo lo del Básico', '5 usuarios con permisos', '3 bodegas', 'Módulo de vendedores: rutas, metas y comisiones', 'App móvil de vendedores (hasta 3)', 'Todo el sistema completo'] },
   { id: 'empresarial', name: 'Empresarial', price: 1499, tag: 'Para crecer', features: ['Todo lo del Profesional', 'Usuarios y bodegas sin límite', 'Vendedores sin límite', 'Hasta 3 empresas', 'Capacitación en línea', 'Soporte prioritario'] }
 ];
 const PLAN_TERMS = [{ m: 1, d: 0, n: 'Mensual' }, { m: 6, d: 0.10, n: '6 meses' }, { m: 12, d: 0.20, n: '12 meses' }];
@@ -1822,6 +1822,7 @@ function render(fromData) {
   if (v !== 'app' && usersOn()) { if (!curUser()) { renderNav(); if (!$('#gate')) showGate(); return; } }
   hideGate();
   const vm = viewModule(v);
+  if (vm && modLevel(vm) !== 'none' && !planAllows(vm)) { main.innerHTML = planUpsell(vm); return; }
   if (vm && !modAllowed(vm)) { const first = MODULES.find(m => modAllowed(m.k)); if (v === 'inicio' && first) { location.hash = first.k; return; }
     main.innerHTML = `<div class="card pad" style="max-width:520px;margin:40px auto;text-align:center"><h2 style="margin-top:0">Sin acceso</h2><p class="sub">Su usuario no tiene permiso para entrar a este módulo. Pida acceso al administrador.</p>${first ? `<a class="btn p" href="#${first.k}">Ir a ${esc(first.n)}</a>` : ''}</div>`; return; }
   // Si los datos cambian mientras el usuario escribe, no se borra lo que está escribiendo
@@ -1833,6 +1834,7 @@ function render(fromData) {
   if (fromData && v === 'app' && /^app\/(pedido|nuevo-cliente|venta)(\/|$)/.test(location.hash.slice(1))) return;
   document.body.classList.toggle('appmode', v === 'app');
   document.documentElement.style.scrollPaddingBottom = v === 'app' ? '90px' : '';  // la barra inferior de la app no tapa los campos
+  if (v === 'app' && !planAllows('vendedores')) { document.body.classList.remove('appmode'); main.innerHTML = planUpsell('vendedores'); return; }
   if (v === 'app') { main.innerHTML = '<div id="view"></div>'; VIEW_FN.app($('#view')); return; }
   let banner = '';
   if (S.mode === 'local') banner = `<div class="banner">Modo local: los datos se guardan solo en este navegador. Abra el sistema desde su enlace de Claude para guardar en la nube.</div>`;
@@ -8038,7 +8040,21 @@ function getSess() { try { return JSON.parse(LS.getItem('cc_sess') || 'null'); }
 function setSess(x) { try { if (x) LS.setItem('cc_sess', JSON.stringify(x)); else LS.removeItem('cc_sess'); } catch (e) { } }
 function curUser() { const ss = getSess(); if (!ss) return null; const u = cfgUsers().find(x => x.id === ss.uid && x.status !== 'inactive'); return u && roleOf(u) ? u : null; }
 function modLevel(k, u) { if (!usersOn()) return 'edit'; u = u || curUser(); if (!u) return 'none'; const r = roleOf(u); if (!r) return 'none'; if (r.id === 'admin') return 'edit'; return (r.perms || {})[k] || 'none'; }
-const modAllowed = (k) => modLevel(k) !== 'none';
+// Módulos según el plan contratado. Básico: todo menos Vendedores y su app móvil.
+// Prueba gratis, demostración y la cuenta del administrador de la plataforma ven todo.
+const PLAN_BLOCKS = { basico: ['vendedores'] };
+function planAllows(k) {
+  if (!SBC || !SBX.company || SBX.admin) return true;
+  const c = SBX.company; if (c.plan === 'demo' || c.status === 'trial') return true;
+  return !(PLAN_BLOCKS[c.plan] || []).includes(k);
+}
+function planUpsell(k) {
+  const msg = encodeURIComponent(`Hola, quiero mejorar el plan de ${SBX.company ? SBX.company.name : 'mi empresa'} al Profesional para usar Vendedores y la app de vendedores.`);
+  return `<div class="card pad" style="max-width:560px;margin:40px auto;text-align:center"><h2 style="margin-top:0">Disponible desde el plan Profesional</h2>
+    <p class="sub">Su plan ${esc(planOf(SBX.company.plan).name)} incluye punto de venta, facturación, inventario, clientes, finanzas y reportes. <b>Vendedores y la app de vendedores</b> están en el plan Profesional (${fmtUSD(planOf('profesional').price)}/mes).</p>
+    <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap"><a class="btn g" target="_blank" rel="noopener" href="https://wa.me/${SB_WA}?text=${msg}">Mejorar mi plan</a><button class="btn" data-plans>Ver planes y precios</button><a class="btn" href="#inicio">Volver al panel</a></div></div>`;
+}
+const modAllowed = (k) => modLevel(k) !== 'none' && planAllows(k);
 function canAct(a, u) { u = u || curUser(); const r = roleOf(u); return !!r && (r.id === 'admin' || (r.acts || []).includes(a)); }
 const isAdminUser = (u) => !!u && u.roleId === 'admin';
 function guardWrite() {
