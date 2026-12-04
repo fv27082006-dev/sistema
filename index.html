@@ -5048,7 +5048,7 @@ VIEW_FN.conteo = (el) => {
   const vd = r2(counted.reduce((a, l) => { const p = S.products.get(l.productId); const cost = p ? effectiveCost(p) : null; const d = diffOf(l); return a + (cost == null || d == null ? 0 : d * cost); }, 0));
   el.innerHTML = `<div style="margin-bottom:10px"><a href="#inventario" class="muted" style="text-decoration:none;font-weight:600">← Inventario</a></div>
   <div class="card pad row" style="justify-content:space-between"><div><h1 style="font-size:20px">Conteo ${esc(c.number)} · ${esc(c.wh)}</h1><div class="sub">${esc(c.category || 'Todos los productos')} · iniciado ${fdt(c.createdAt)} · ${counted.length} de ${c.lines.length} contados</div></div>
-    <div class="row">${open ? '<button class="btn p" id="cnScan" title="Contar escaneando con la cámara">' + svg('scan') + ' Escanear</button>' + (isAuxUser() ? '' : '<button class="btn d" id="cnCancel">Cancelar conteo</button>') + '<button class="btn" id="cnSave">Guardar avance</button>' + (isAuxUser() ? '' : '<button class="btn p" id="cnApply">Aplicar ajustes</button>') : `<span class="pill ${c.status === 'applied' ? 'g' : 'n'}">${c.status === 'applied' ? 'Aplicado ' + fdt(c.appliedAt) : 'Cancelado'}</span>`}<button class="btn" id="cnXls">${svg('doc')} Excel</button></div></div>
+    <div class="row">${open ? '<button class="btn p" id="cnScan" title="Contar escaneando con la cámara">' + svg('scan') + ' Escanear</button>' + (auxNoApply() ? '' : '<button class="btn d" id="cnCancel">Cancelar conteo</button>') + '<button class="btn" id="cnSave">Guardar avance</button>' + (auxNoApply() ? '' : '<button class="btn p" id="cnApply">Aplicar ajustes</button>') : `<span class="pill ${c.status === 'applied' ? 'g' : 'n'}">${c.status === 'applied' ? 'Aplicado ' + fdt(c.appliedAt) : 'Cancelado'}</span>`}<button class="btn" id="cnXls">${svg('doc')} Excel</button></div></div>
   <div class="k4" style="margin-top:14px"><div class="card"><div class="l">Contados</div><div class="v">${counted.length} / ${c.lines.length}</div></div>
     <div class="card"><div class="l">Con diferencia</div><div class="v">${counted.filter(l => Math.abs(diffOf(l)) > 1e-9).length}</div></div>
     <div class="card" ${isAuxUser() ? 'hidden' : ''}><div class="l">Diferencia en valor</div><div class="v" style="color:${vd < 0 ? 'var(--bad)' : 'inherit'}">${L(open ? vd : c.valueDiff || 0)}</div><div class="h">A costo promedio</div></div>
@@ -5067,7 +5067,7 @@ VIEW_FN.conteo = (el) => {
   on('#cnScan', async () => { const x = syncC(clone(S.counts.find(z => z.id === id))); if (x.lines.some(l => l.counted !== '' && (isNaN(l.counted) || l.counted < 0))) return toast('Hay cantidades no válidas.', true); try { await put('counts', x); } catch (e) { return toast(e.message, true); } countScan(id); });
   on('#cnSave', async () => { const x = syncC(clone(c)); if (x.lines.some(l => l.counted !== '' && (isNaN(l.counted) || l.counted < 0))) return toast('Hay cantidades no válidas.', true); try { await put('counts', x); toast('Avance guardado'); render(); } catch (e) { toast(e.message, true); } });
   on('#cnCancel', () => confirmBox('Cancelar ' + c.number, 'El conteo se descarta sin tocar las existencias.', 'Cancelar conteo', async (reason) => { const x = clone(c); x.status = 'cancelled'; x.cancelReason = reason; await put('counts', x); toast('Conteo cancelado'); render(); }, true));
-  on('#cnApply', () => { if (isAuxUser()) return toast('Solo el administrador aplica los ajustes del conteo.', true);
+  on('#cnApply', () => { if (auxNoApply()) return toast('Solo el administrador aplica los ajustes del conteo.', true);
     const x = syncC(clone(c)); if (x.lines.some(l => l.counted !== '' && (isNaN(l.counted) || l.counted < 0))) return toast('Hay cantidades no válidas.', true);
     const adj = x.lines.filter(l => l.counted !== '' && l.counted != null).map(l => ({ l, d: r4(Number(l.counted) - whStock(l.productId, x.wh)) })).filter(a => Math.abs(a.d) > 1e-9);
     if (!x.lines.some(l => l.counted !== '')) return toast('Aún no hay productos contados.', true);
@@ -8202,9 +8202,13 @@ function getSess() { try { return JSON.parse(LS.getItem('cc_sess') || 'null'); }
 function setSess(x) { try { if (x) LS.setItem('cc_sess', JSON.stringify(x)); else LS.removeItem('cc_sess'); } catch (e) { } }
 function curUser() { const ss = getSess(); if (!ss) return null; const u = cfgUsers().find(x => x.id === ss.uid && x.status !== 'inactive'); return u && roleOf(u) ? u : null; }
 function modLevel(k, u) { if (!usersOn()) return 'edit'; u = u || curUser(); if (!u) return 'none'; const r = roleOf(u); if (!r) return 'none'; if (r.id === 'admin') return 'edit'; const p = r.perms || {};
-  if (k === 'conteo') return p.conteo || p.inventario || 'none';   // conteo físico: lo hace inventario o el auxiliar
+  if (k === 'conteo') return u.roleId === 'auxinv' && auxLevel(u) === 'view' ? 'none' : p.conteo || p.inventario || 'none';   // conteo físico: lo hace inventario o el auxiliar
   if (k === 'consulta' && !p.consulta) return ['productos', 'inventario', 'pos', 'ventas'].some(m => (p[m] || 'none') !== 'none') ? 'view' : 'none';
   return p[k] || 'none'; }
+// Lo que el administrador autoriza a cada auxiliar: view = solo consultar; count = consultar y contar; apply = además aplicar los ajustes
+const AUX_LEVELS = [['view', 'Solo consultar precios y existencias'], ['count', 'Consultar y hacer conteos (el administrador aplica)'], ['apply', 'Consultar, hacer conteos y aplicar los ajustes al inventario']];
+const auxLevel = (u) => ['view', 'count', 'apply'].includes(u && u.auxLevel) ? u.auxLevel : 'count';
+const auxNoApply = () => isAuxUser() && auxLevel(curUser()) !== 'apply';
 const isAuxUser = (u) => { if (!usersOn()) return false; u = u || curUser(); return !!u && u.roleId === 'auxinv'; };
 // Módulos según el plan contratado. Básico: todo menos Vendedores y su app móvil.
 // Prueba gratis, demostración y la cuenta del administrador de la plataforma ven todo.
@@ -8454,6 +8458,7 @@ function userForm(id) {
     <div><label class="f">Nombre completo *</label><input class="in" id="uf_n" value="${esc(u.name)}" autofocus></div>
     <div><label class="f">Teléfono</label><input class="in" id="uf_p" value="${esc(u.phone || '')}" inputmode="tel"></div>
     <div><label class="f">Rol *</label><select class="in" id="uf_r" ${first ? 'disabled' : ''}>${rs.map(r => `<option value="${esc(r.id)}" ${u.roleId === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>
+    <div id="uf_axw" ${u.roleId === 'auxinv' ? '' : 'hidden'} style="grid-column:1/-1"><label class="f">El auxiliar puede…</label><select class="in" id="uf_ax">${AUX_LEVELS.map(([v, n]) => `<option value="${v}" ${auxLevel(u) === v ? 'selected' : ''}>${n}</option>`).join('')}</select><div class="sub">Usted decide cuánto le autoriza. Con "aplicar los ajustes", lo que cuente cambia las existencias sin que usted lo revise.</div></div>
     <div><label class="f">Sucursal</label><select class="in" id="uf_b" ${first ? 'disabled' : ''}><option value="">Todas (acceso general)</option>${cfgSucursales().map(b => `<option value="${esc(b.id)}" ${u.branch === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
     <div><label class="f">Estado</label><select class="in" id="uf_s" ${first ? 'disabled' : ''}><option value="active" ${u.status !== 'inactive' ? 'selected' : ''}>Activo</option><option value="inactive" ${u.status === 'inactive' ? 'selected' : ''}>Inactivo (no puede entrar)</option></select></div>
     <div><label class="f">${ex ? 'PIN nuevo (deje vacío para mantenerlo)' : 'PIN (4 a 6 números) *'}</label><input class="in" id="uf_pin" type="password" inputmode="numeric" autocomplete="new-password"></div>
@@ -8461,6 +8466,7 @@ function userForm(id) {
   </div></div>
   <div class="mf"><button class="btn" data-close>Cancelar</button><button class="btn p" id="uf_ok">${first ? 'Crear administrador' : 'Guardar usuario'}</button></div>`);
   bindClose();
+  if ($('#uf_r')) $('#uf_r').onchange = () => { $('#uf_axw').hidden = $('#uf_r').value !== 'auxinv'; };
   $('#uf_ok').onclick = async () => {
     const name = $('#uf_n').value.trim(); const pin = $('#uf_pin').value.trim(); const roleId = first ? 'admin' : $('#uf_r').value; const status = first ? 'active' : $('#uf_s').value;
     if (name.length < 3) return toast('Escriba el nombre completo.', true);
@@ -8484,7 +8490,7 @@ function userForm(id) {
     }
     const salt = pin ? uid() : u.pinSalt; const h = pin ? await hashPin(pin, salt) : u.pinHash;
     let code = null, csalt = null, ch = null; if (first) { code = newRecoveryCode(); csalt = uid(); ch = await hashPin(code, csalt); }
-    const rec = { ...u, name, phone: $('#uf_p').value.trim(), roleId, status, branch, pinSalt: salt, pinHash: h, updatedAt: nowIso(), createdAt: u.createdAt || nowIso() };
+    const rec = { ...u, name, phone: $('#uf_p').value.trim(), roleId, status, branch, auxLevel: roleId === 'auxinv' ? $('#uf_ax').value : undefined, pinSalt: salt, pinHash: h, updatedAt: nowIso(), createdAt: u.createdAt || nowIso() };
     try {
       await saveUsersCfg(c => { const i = c.users.findIndex(x => x.id === rec.id); if (i >= 0) c.users[i] = rec; else c.users.push(rec); if (first) { c.recoverySalt = csalt; c.recoveryHash = ch; } });
       if (first) { setSess({ uid: rec.id, at: Date.now() }); auditLog('Creó el administrador y activó los usuarios', rec); }
