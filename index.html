@@ -824,14 +824,14 @@ async function demoReset(companyId) {
 }
 /* ---- Planes y precios (cambiar aquí) ---- */
 const PLANS = [
-  { id: 'basico', name: 'Básico', price: 499, tag: 'Para empezar', features: ['1 empresa', '3 sucursales (incluye la principal)', '2 usuarios por sucursal: administrador y cajero', 'Inventario, cajas y CAI por sucursal', 'Punto de venta y facturación SAR', 'Clientes, cotizaciones, finanzas y reportes'] },
-  { id: 'profesional', name: 'Profesional', price: 899, tag: 'El más elegido', best: true, features: ['Todo lo del Básico', '2 empresas', '5 sucursales por empresa', '2 usuarios por sucursal', 'Módulo de vendedores: rutas, metas y comisiones', 'App móvil de vendedores (hasta 3)'] },
+  { id: 'basico', name: 'Básico', price: 499, tag: 'Para empezar', features: ['1 empresa', '3 sucursales (incluye la principal)', '2 usuarios por sucursal: administrador y cajero', '1 auxiliar de inventario incluido', 'Inventario, cajas y CAI por sucursal', 'Punto de venta y facturación SAR', 'Clientes, cotizaciones, finanzas y reportes'] },
+  { id: 'profesional', name: 'Profesional', price: 899, tag: 'El más elegido', best: true, features: ['Todo lo del Básico', '2 empresas', '5 sucursales por empresa', '2 usuarios por sucursal', '3 auxiliares de inventario incluidos', 'Módulo de vendedores: rutas, metas y comisiones', 'App móvil de vendedores (hasta 3)'] },
   { id: 'empresarial', name: 'Empresarial', price: 1499, tag: 'Para crecer', features: ['Todo lo del Profesional', '3 empresas', 'Sucursales sin límite', 'Usuarios sin límite', 'Vendedores sin límite', 'Capacitación en línea y soporte prioritario'] }
 ];
 const PLAN_TERMS = [{ m: 1, d: 0, n: 'Mensual' }, { m: 6, d: 0.10, n: '6 meses' }, { m: 12, d: 0.20, n: '12 meses' }];
 // Precios comerciales en USD (ISV 15 % incluido) y tipo de cambio de referencia BCH: vienen de la base de datos (platform_settings);
 // estos son solo los valores de respaldo. Los planes y sus funciones no cambian.
-const PRICING = { plan_usd: { basico: 18.99, profesional: 33.99, empresarial: 56.99 }, impl_usd: 92.99, fx_rate: 26.9002, fx_date: '2026-10-26', fx_source: 'BCH · tipo de cambio de referencia', tax_rate: 0.15, tax_included: true };
+const PRICING = { plan_usd: { basico: 18.99, profesional: 33.99, empresarial: 56.99 }, impl_usd: 92.99, aux_usd: 3.99, fx_rate: 26.9002, fx_date: '2026-10-26', fx_source: 'BCH · tipo de cambio de referencia', tax_rate: 0.15, tax_included: true };
 PLANS.forEach(p => Object.defineProperty(p, 'price', { get: () => Number(PRICING.plan_usd[p.id]), configurable: true }));
 const fmtUSD = (n) => 'USD ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const toHnl = (u, fx) => r2(Number(u) * Number(fx || PRICING.fx_rate));
@@ -839,7 +839,7 @@ const usdL = (u) => `${fmtUSD(u)} <span class="eqL">≈ ${L(toHnl(u))}</span>`;
 const usdLt = (u) => `${fmtUSD(u)} (≈ ${L(toHnl(u))})`;
 const fxNote = () => `Tipo de cambio de referencia BCH: L ${Number(PRICING.fx_rate).toFixed(4)} por USD al ${String(PRICING.fx_date).slice(0, 10).split('-').reverse().join('/')}`;
 const planOf = (id) => PLANS.find(p => p.id === id) || PLANS[0];
-const planTotal = (id, m) => { const t = PLAN_TERMS.find(x => x.m === m) || PLAN_TERMS[0]; return r2(planOf(id).price * t.m * (1 - t.d)); };
+const planTotal = (id, m, aux) => { const t = PLAN_TERMS.find(x => x.m === m) || PLAN_TERMS[0]; return r2((planOf(id).price + (Number(aux) || 0) * Number(PRICING.aux_usd || 0)) * t.m * (1 - t.d)); };
 async function loadPricing() {
   if (!SBC) return;
   try { const r = await fetch(SBC.url + '/rest/v1/platform_settings?id=eq.1&select=*', { headers: { apikey: SBC.key } }).then(x => x.ok ? x.json() : null);
@@ -857,6 +857,7 @@ function plansModal() {
       <ul>${p.features.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
       <a class="btn ${p.best ? 'p' : ''}" target="_blank" rel="noopener" href="https://wa.me/${SB_WA}?text=${encodeURIComponent(msg)}" style="justify-content:center">Elegir ${esc(p.name)}</a></div>`; }).join('')}</div>
     <p class="sub" style="text-align:center;margin:10px 0 0">Precios en dólares (USD), ISV 15 % incluido. Puede pagar en lempiras: ${fxNote()}. El monto en lempiras se fija el día del pago. Pago por transferencia o depósito; al confirmarlo activamos su plan el mismo día.</p>
+    <p class="sub" style="text-align:center;margin:6px 0 0">Auxiliar de inventario adicional (cuenta inventario y consulta precios): ${fmtUSD(PRICING.aux_usd)} al mes (≈ ${L(toHnl(PRICING.aux_usd))}).</p>
     <label class="implpick"><input type="checkbox" id="plImpl" ${PLAN_IMPL ? 'checked' : ''}><span><b>Agregar ${esc(IMPL.name)}</b> · ${usdLt(IMPL.price)} pago único, aparte de la mensualidad. Opcional: también puede configurar el sistema por su cuenta.</span></label>
     ${implOfferHtml()}
     <div class="row" style="justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="plProp">Ver propuesta en PDF</button><button class="btn" id="plTeam">Conocer al equipo</button></div>`;
@@ -1148,9 +1149,9 @@ function payModal(c) {
     <div class="sub" id="rpInfo" style="margin-top:8px"></div>
     <p class="sub">El servidor guarda el precio original, la moneda, el tipo de cambio y su fecha, lo cobrado, la base sin ISV y la comisión del vendedor. La misma referencia no se registra dos veces.</p></div>
   <div class="mf"><button class="btn" data-close>Cancelar</button><button class="btn g" id="rpGo">Registrar cobro</button></div>`); bindClose();
-  const calc = () => { const pl = $('#rpP').value, m = Number($('#rpM').value), u = planTotal(pl, m), fx = Number(String($('#rpFx').value).replace(',', '.')) || PRICING.fx_rate;
+  const calc = () => { const pl = $('#rpP').value, m = Number($('#rpM').value), u = planTotal(pl, m, c.extra_aux), fx = Number(String($('#rpFx').value).replace(',', '.')) || PRICING.fx_rate;
     const due = $('#rpCur').value === 'USD' ? u : toHnl(u, fx); $('#rpAmt').value = due.toFixed(2);
-    $('#rpInfo').innerHTML = `Precio original <b>${fmtUSD(u)}</b>${$('#rpCur').value === 'HNL' ? ` · a cobrar <b>${L(due)}</b> (L ${fx.toFixed(4)} por USD)` : ` · equivale a ${L(toHnl(u, fx))}`}`; };
+    $('#rpInfo').innerHTML = `Precio original <b>${fmtUSD(u)}</b>${Number(c.extra_aux) ? ` (incluye ${c.extra_aux} auxiliar(es) de inventario adicional(es))` : ''}${$('#rpCur').value === 'HNL' ? ` · a cobrar <b>${L(due)}</b> (L ${fx.toFixed(4)} por USD)` : ` · equivale a ${L(toHnl(u, fx))}`}`; };
   ['#rpP', '#rpM', '#rpCur', '#rpFx'].forEach(k => { $(k).addEventListener('change', calc); $(k).addEventListener('input', calc); }); calc();
   $('#rpGo').onclick = async () => {
     const ref = $('#rpRef').value.trim(); if (ref.length < 3) return toast('Escriba la referencia del pago.', true);
@@ -1385,7 +1386,8 @@ async function acctForgot() {
   try { await sbAuth('recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email: mail }); toast('Le enviamos un correo con un enlace para crear una contraseña nueva. Revise también la carpeta de spam.'); } catch (e) { toast(e.message, true); }
 }
 async function sbLoadCompanies() {
-  const rows = await sbRest(`members?select=role,companies(id,name,phone,status,plan,trial_ends_at,paid_until)&user_id=eq.${SBX.sess.user.id}`);
+  const q = (x) => sbRest(`members?select=role,companies(id,name,phone,status,plan,trial_ends_at,paid_until${x})&user_id=eq.${SBX.sess.user.id}`);
+  let rows; try { rows = await q(',extra_aux'); } catch (e) { rows = await q(''); }   // extra_aux existe desde la migración 0006
   SBX.companies = rows.map(r => ({ ...r.companies, role: r.role })).filter(c => c.id).sort((a, b) => a.name.localeCompare(b.name));
   const ad = await sbRest(`platform_admins?select=user_id&user_id=eq.${SBX.sess.user.id}`).catch(() => []);
   SBX.admin = !!(ad && ad.length);
@@ -1482,7 +1484,8 @@ const viewPlataforma = async (el) => {
   if (!SBC || !SBX.admin) { el.innerHTML = '<div class="empty">Solo para la administración de la plataforma.</div>'; return; }
   el.innerHTML = `<div class="top"><div><h1>Plataforma</h1><div class="sub">Empresas que usan CONTROL COMERCIAL, pruebas, pagos e implementaciones</div></div></div><div class="card"><div id="plList" class="pad sub">Cargando…</div></div>`;
   let rows = [], impls = null;
-  try { [rows, impls] = await Promise.all([sbRpc('admin_companies'), sbRpc('admin_impl_list').catch(() => null)]); } catch (e) { const pe = el.querySelector('#plList'); if (pe) pe.textContent = e.message; return; }
+  let auxs = null; try { [rows, impls, auxs] = await Promise.all([sbRpc('admin_companies'), sbRpc('admin_impl_list').catch(() => null), sbRpc('admin_extra_aux_list').catch(() => null)]);
+    if (Array.isArray(auxs)) rows = rows.map(c => ({ ...c, extra_aux: (auxs.find(x => x.id === c.id) || {}).extra_aux || 0, aux_on: true })); } catch (e) { const pe = el.querySelector('#plList'); if (pe) pe.textContent = e.message; return; }
   if (!el.isConnected || !el.querySelector('#plList')) return;  // otra carga más nueva ya reemplazó esta pantalla
   const now = Date.now(); const d = (t) => t ? Math.ceil((new Date(t).getTime() - now) / 86400000) : null;
   const st = (c) => c.plan === 'demo' ? '<span class="pill b">Demostración</span>' : c.status === 'suspended' ? '<span class="pill r">Suspendida</span>' : c.status === 'trial' ? (d(c.trial_ends_at) > 0 ? `<span class="pill b">Prueba · ${d(c.trial_ends_at)} d</span>` : '<span class="pill r">Prueba vencida</span>') : (c.paid_until && d(c.paid_until) + 5 <= 0 ? '<span class="pill r">Pago vencido</span>' : `<span class="pill g">Activa${c.paid_until ? ' · hasta ' + fdate(c.paid_until) : ''}</span>`);
@@ -1523,6 +1526,7 @@ function platformForm(c) {
     <div><label class="f">Plan</label><select class="in" id="pfP">${PLANS.map(p => `<option value="${p.id}" ${c.plan !== 'demo' && planOf(c.plan).id === p.id ? 'selected' : ''}>${esc(p.name)} · ${fmtUSD(p.price)}/mes</option>`).join('')}<option value="demo" ${c.plan === 'demo' ? 'selected' : ''}>Demostración compartida</option></select></div>
     <div><label class="f">Prueba hasta</label><input class="in" type="date" id="pfT" value="${dIn(c.trial_ends_at)}"></div>
     <div><label class="f">Pagado hasta</label><input class="in" type="date" id="pfU" value="${dIn(c.paid_until)}"></div>
+    ${c.aux_on ? `<div><label class="f">Auxiliares de inventario adicionales</label><input class="in" id="pfX" type="number" min="0" max="100" value="${Number(c.extra_aux) || 0}"><div class="sub">Incluidos: Básico 1, Profesional 3, Empresarial sin límite. Cada adicional ${fmtUSD(PRICING.aux_usd)}/mes.</div></div>` : ''}
     <div style="grid-column:1/-1"><label class="f">Notas</label><input class="in" id="pfN" value="${esc(c.notes || '')}" placeholder="Ej. Cliente de Santa Rosa"></div></div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-tr="7">+7 días de prueba</button></div>
     ${fin && c.plan !== 'demo' ? `<div class="sec">Cobro de suscripción</div><button class="btn g" id="pfPay">Registrar cobro…</button><p class="sub">Guarda el precio en USD, la moneda, el tipo de cambio BCH, lo cobrado y calcula la comisión en el servidor.</p>`
@@ -1530,14 +1534,16 @@ function platformForm(c) {
     <p class="sub">Con suscripción vencida o suspendida, la empresa puede entrar y consultar, pero no registrar nada. Hay 5 días de gracia después de la fecha de pago.</p></div>
   <div class="mf"><button class="btn" data-close>Cancelar</button><button class="btn p" id="pfOk">Guardar</button></div>`);
   bindClose();
-  document.querySelectorAll('#modal [data-pay]').forEach(b => b.onclick = () => { const m = Number(b.dataset.pay), pl = $('#pfP').value, tot = planTotal(pl, m);
+  document.querySelectorAll('#modal [data-pay]').forEach(b => b.onclick = () => { const m = Number(b.dataset.pay), pl = $('#pfP').value, tot = planTotal(pl, m, $('#pfX') ? $('#pfX').value : c.extra_aux);
     const base = $('#pfU').value && new Date($('#pfU').value) > new Date() ? new Date($('#pfU').value) : new Date(); base.setMonth(base.getMonth() + m); $('#pfU').value = base.toISOString().slice(0, 10); $('#pfS').value = 'active';
     $('#pfN').value = `Pagó plan ${planOf(pl).name} ${m === 1 ? '1 mes' : m + ' meses'} · ${usdLt(tot)} · ${fdate(nowIso())}`; $('#pfAmt').innerHTML = `Monto a cobrar: <b>${usdL(tot)}</b>. Revise y toque Guardar.`; });
   document.querySelectorAll('#modal [data-tr]').forEach(b => b.onclick = () => { const base = new Date(Math.max(Date.now(), new Date($('#pfT').value || Date.now()).getTime())); base.setDate(base.getDate() + Number(b.dataset.tr)); $('#pfT').value = base.toISOString().slice(0, 10); });
   if ($('#pfPay')) $('#pfPay').onclick = () => { closeModal(); payModal(c); };
   $('#pfOk').onclick = async () => {
     const at = (v) => v ? new Date(v + 'T23:59:00-06:00').toISOString() : null;
-    try { await sbRpc('admin_update_company', { p_id: c.id, p_status: $('#pfS').value, p_plan: $('#pfP').value || 'basico', p_trial_ends_at: at($('#pfT').value), p_paid_until: at($('#pfU').value), p_notes: $('#pfN').value.trim() || null }); closeModal(); toast('Empresa actualizada'); render(); } catch (e) { toast(e.message, true); }
+    try { await sbRpc('admin_update_company', { p_id: c.id, p_status: $('#pfS').value, p_plan: $('#pfP').value || 'basico', p_trial_ends_at: at($('#pfT').value), p_paid_until: at($('#pfU').value), p_notes: $('#pfN').value.trim() || null });
+      const nx = $('#pfX') ? Math.max(0, Math.floor(Number($('#pfX').value) || 0)) : null; if (nx != null && nx !== (Number(c.extra_aux) || 0)) await sbRpc('admin_set_extra_aux', { p_company: c.id, p_n: nx });
+      closeModal(); toast('Empresa actualizada'); render(); } catch (e) { toast(e.message, true); }
   };
 }
 
@@ -1632,6 +1638,7 @@ async function ensureBasics() {
 
 /* ------------------------------ navegación --------------------------- */
 const ICONS = {
+  consulta: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8.5 11h5M11 8.5v5"/>',
   sucursales: '<path d="M3 21h18M5 21V8l7-4 7 4v13"/><path d="M9 21v-5h6v5M9 11h.01M15 11h.01"/>',
   inicio: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   pos: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/>',
@@ -1689,6 +1696,7 @@ const MODULES = [
   { k: 'pos',        n: 'Punto de venta', d: 'Venta directa', ready: true },
   { k: 'finanzas',   n: 'Finanzas',       d: 'Cobros, pagos, gastos y bancos', ready: true },
   { k: 'reportes',   n: 'Reportes',       d: 'Reportes gerenciales', ready: true },
+  { k: 'consulta',   n: 'Consultar precios', d: 'Precio y existencia de un producto', ready: true },
   { k: 'sucursales', n: 'Sucursales',     d: 'Inventario, cajas, usuarios y CAI por sucursal', ready: true },
   { k: 'usuarios',   n: 'Usuarios y permisos', d: 'Accesos, roles y actividad', ready: true },
   { k: 'config',     n: 'Configuración',  d: 'Empresa y ajustes', ready: true }
@@ -1845,7 +1853,7 @@ function render(fromData) {
   else if (S.stale) banner = `<div class="banner info">Conectando con la base de datos…</div>`;
   if (SBC) banner = sbDemoBanner() + sbBanner() + sbPendingBanner() + banner;
   banner += bkBanner(v);
-  const ro = vm && modLevel(vm) === 'view';
+  const ro = vm && vm !== 'consulta' && modLevel(vm) === 'view';
   if (ro) banner += `<div class="banner info">Solo consulta: su usuario puede ver este módulo pero no hacer cambios.</div>`;
   main.innerHTML = banner + `<div class="crumbs" id="crumbs" role="navigation" aria-label="Ubicación"></div><div id="view"></div>`;
   if (ro) $('#view').classList.add('ro');
@@ -4968,6 +4976,40 @@ function showCustomerReturn(id) {
   $('#rPrint').onclick = () => showDoc(returnModel(r)); const nc = $('#modal').querySelector('[data-ncv]'); if (nc) nc.onclick = (e) => { e.preventDefault(); showNote(returnAsNote(r)); };
 }
 
+
+/* ===================== CONSULTAR PRECIOS Y EXISTENCIAS =====================
+   Para el auxiliar de inventario (y cualquier usuario): precio de venta por presentación y existencia en las bodegas de su sucursal.
+   Nunca muestra costos ni utilidades. Desde aquí el auxiliar también hace sus conteos físicos. */
+let CQ = '';
+function consultaRows(q) {
+  q = (q || '').trim().toLowerCase(); if (!q) return [];
+  const hit = findByCode(q); if (hit) return [hit.p];
+  return [...S.products.values()].filter(p => p.active !== false && (p.name + ' ' + (p.sku || '') + ' ' + unitsOf(p).map(u => u.barcode || '').join(' ')).toLowerCase().includes(q)).slice(0, 30);
+}
+function consultaCard(p) {
+  const whs = myWhs(); const good = p.kind !== 'service';
+  return `<div class="card" style="margin-top:10px"><div class="pad"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px">
+    <div><b style="font-size:16px">${esc(p.name)}</b><div class="sub">${esc(p.sku || '')}${p.category ? ' · ' + esc(p.category) : ''}</div></div>
+    ${good ? `<div style="text-align:right"><div class="sub">Existencia</div><b style="font-size:18px">${qfmt(r4(whs.reduce((a, w) => a + whStock(p.id, w), 0)))}</b> <span class="sub">${esc(p.baseUnit || '')}</span></div>` : ''}</div>
+    <table style="margin-top:8px"><tbody>${unitsOf(p).map(u => `<tr><td>${esc(u.label)}${u.factor !== 1 ? ` <span class="sub">(${qfmt(u.factor)} ${esc(p.baseUnit || '')})</span>` : ''}${u.barcode ? `<div class="sub">${esc(u.barcode)}</div>` : ''}</td><td class="num"><b>${L(unitPrice(p, u))}</b></td></tr>`).join('')}</tbody></table>
+    ${good && whs.length > 1 ? `<div class="sub" style="margin-top:6px">${whs.map(w => `${esc(w)}: <b>${qfmt(whStock(p.id, w))}</b>`).join(' · ')}</div>` : ''}</div></div>`;
+}
+VIEW_FN.consulta = (el) => {
+  const canCount = modLevel('conteo') === 'edit'; const whs = myWhs();
+  const open = S.counts.filter(c => c.status === 'open' && whs.includes(c.wh));
+  el.innerHTML = `<div class="top"><div><h1>Consultar precios</h1><div class="sub">Precio de venta y existencia${myBranch() ? ' en ' + esc(myBranch().name) : ''}</div></div>
+    <div class="row" style="gap:8px"><button class="btn" id="cqScan">${svg('scan')} Escanear</button>${canCount ? '<button class="btn p" id="cqCount">Nuevo conteo físico</button>' : ''}</div></div>
+    ${canCount && open.length ? `<div class="card"><div class="pad"><b>Conteos en proceso</b>${open.map(c => `<div class="row" style="justify-content:space-between;margin-top:8px"><span>${esc(c.number)} · ${esc(c.wh)} · ${c.lines.filter(l => l.counted !== '' && l.counted != null).length} de ${c.lines.length} contados</span><a class="btn sm" href="#conteo-${c.id}">Seguir contando</a></div>`).join('')}</div></div>` : ''}
+    <div class="card" style="margin-top:10px"><div class="pad"><input class="in" id="cqQ" placeholder="Nombre, código o código de barras…" value="${esc(CQ)}" autocomplete="off"></div></div>
+    <div id="cqRes"></div>`;
+  const draw = () => { const rows = consultaRows(CQ); $('#cqRes').innerHTML = !CQ.trim() ? '<div class="empty">Escriba o escanee un producto para ver su precio y existencia.</div>' : rows.length ? rows.map(consultaCard).join('') : '<div class="empty">No se encontró ese producto.</div>'; };
+  const q = $('#cqQ'); q.oninput = () => { CQ = q.value; draw(); }; q.onkeydown = (e) => { if (e.key === 'Enter') { const h = findByCode(q.value.trim()); if (h) { CQ = q.value.trim(); draw(); q.select(); } } };
+  draw(); setTimeout(() => q.focus(), 30);
+  $('#cqScan').onclick = () => openScanner({ title: 'Consultar precio', continuous: true,
+    async onCode(code, api) { const f = findByCode(code); if (!f) { api.msg(`El código <b>${esc(code)}</b> no está registrado.`, 'bad'); return; }
+      api.msg(`<b>${esc(f.p.name)}</b> · ${esc(f.u.label)}: <b>${L(unitPrice(f.p, f.u))}</b>`, 'ok'); api.panel(consultaCard(f.p)); CQ = code; } });
+  if ($('#cqCount')) $('#cqCount').onclick = newCountForm;
+};
 /* ---------- Conteo físico ---------- */
 function invCounts(body) {
   const list = S.counts.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)); const CS = { open: ['En proceso', 'y'], applied: ['Aplicado', 'g'], cancelled: ['Cancelado', 'n'] };
@@ -5006,10 +5048,10 @@ VIEW_FN.conteo = (el) => {
   const vd = r2(counted.reduce((a, l) => { const p = S.products.get(l.productId); const cost = p ? effectiveCost(p) : null; const d = diffOf(l); return a + (cost == null || d == null ? 0 : d * cost); }, 0));
   el.innerHTML = `<div style="margin-bottom:10px"><a href="#inventario" class="muted" style="text-decoration:none;font-weight:600">← Inventario</a></div>
   <div class="card pad row" style="justify-content:space-between"><div><h1 style="font-size:20px">Conteo ${esc(c.number)} · ${esc(c.wh)}</h1><div class="sub">${esc(c.category || 'Todos los productos')} · iniciado ${fdt(c.createdAt)} · ${counted.length} de ${c.lines.length} contados</div></div>
-    <div class="row">${open ? '<button class="btn p" id="cnScan" title="Contar escaneando con la cámara">' + svg('scan') + ' Escanear</button><button class="btn d" id="cnCancel">Cancelar conteo</button><button class="btn" id="cnSave">Guardar avance</button><button class="btn p" id="cnApply">Aplicar ajustes</button>' : `<span class="pill ${c.status === 'applied' ? 'g' : 'n'}">${c.status === 'applied' ? 'Aplicado ' + fdt(c.appliedAt) : 'Cancelado'}</span>`}<button class="btn" id="cnXls">${svg('doc')} Excel</button></div></div>
+    <div class="row">${open ? '<button class="btn p" id="cnScan" title="Contar escaneando con la cámara">' + svg('scan') + ' Escanear</button>' + (isAuxUser() ? '' : '<button class="btn d" id="cnCancel">Cancelar conteo</button>') + '<button class="btn" id="cnSave">Guardar avance</button>' + (isAuxUser() ? '' : '<button class="btn p" id="cnApply">Aplicar ajustes</button>') : `<span class="pill ${c.status === 'applied' ? 'g' : 'n'}">${c.status === 'applied' ? 'Aplicado ' + fdt(c.appliedAt) : 'Cancelado'}</span>`}<button class="btn" id="cnXls">${svg('doc')} Excel</button></div></div>
   <div class="k4" style="margin-top:14px"><div class="card"><div class="l">Contados</div><div class="v">${counted.length} / ${c.lines.length}</div></div>
     <div class="card"><div class="l">Con diferencia</div><div class="v">${counted.filter(l => Math.abs(diffOf(l)) > 1e-9).length}</div></div>
-    <div class="card"><div class="l">Diferencia en valor</div><div class="v" style="color:${vd < 0 ? 'var(--bad)' : 'inherit'}">${L(open ? vd : c.valueDiff || 0)}</div><div class="h">A costo promedio</div></div>
+    <div class="card" ${isAuxUser() ? 'hidden' : ''}><div class="l">Diferencia en valor</div><div class="v" style="color:${vd < 0 ? 'var(--bad)' : 'inherit'}">${L(open ? vd : c.valueDiff || 0)}</div><div class="h">A costo promedio</div></div>
     <div class="card"><div class="l">Sin contar</div><div class="v">${c.lines.length - counted.length}</div><div class="h">No se ajustan</div></div></div>
   <div class="card" style="margin-top:14px"><div class="pad"><input class="in" id="cnQ" placeholder="Buscar producto…" value="${esc(countQ)}"></div>
     <div class="scroll"><table><thead><tr><th>Producto</th><th class="num">Sistema</th><th class="num">Contado</th><th class="num">Diferencia</th></tr></thead><tbody>
@@ -5025,7 +5067,7 @@ VIEW_FN.conteo = (el) => {
   on('#cnScan', async () => { const x = syncC(clone(S.counts.find(z => z.id === id))); if (x.lines.some(l => l.counted !== '' && (isNaN(l.counted) || l.counted < 0))) return toast('Hay cantidades no válidas.', true); try { await put('counts', x); } catch (e) { return toast(e.message, true); } countScan(id); });
   on('#cnSave', async () => { const x = syncC(clone(c)); if (x.lines.some(l => l.counted !== '' && (isNaN(l.counted) || l.counted < 0))) return toast('Hay cantidades no válidas.', true); try { await put('counts', x); toast('Avance guardado'); render(); } catch (e) { toast(e.message, true); } });
   on('#cnCancel', () => confirmBox('Cancelar ' + c.number, 'El conteo se descarta sin tocar las existencias.', 'Cancelar conteo', async (reason) => { const x = clone(c); x.status = 'cancelled'; x.cancelReason = reason; await put('counts', x); toast('Conteo cancelado'); render(); }, true));
-  on('#cnApply', () => {
+  on('#cnApply', () => { if (isAuxUser()) return toast('Solo el administrador aplica los ajustes del conteo.', true);
     const x = syncC(clone(c)); if (x.lines.some(l => l.counted !== '' && (isNaN(l.counted) || l.counted < 0))) return toast('Hay cantidades no válidas.', true);
     const adj = x.lines.filter(l => l.counted !== '' && l.counted != null).map(l => ({ l, d: r4(Number(l.counted) - whStock(l.productId, x.wh)) })).filter(a => Math.abs(a.d) > 1e-9);
     if (!x.lines.some(l => l.counted !== '')) return toast('Aún no hay productos contados.', true);
@@ -8016,7 +8058,7 @@ let SYS_WRITE = 0;
 // currentView() sin efectos secundarios (no cambia el modo cotización)
 const pureView = () => { const q = QMODE, f = FN; const v = currentView(); QMODE = q; FN = f; return v; };
 const PERM_MODS = MODULES.map(m => m.k);
-const VIEW_MOD = { cliente: 'clientes', producto: 'productos', proveedor: 'proveedores', oc: 'compras', conteo: 'inventario', pedido: 'pedidos', vendedor: 'vendedores', preparar: 'despachos', despacho: 'despachos', cajas: 'pos', caja: 'pos', facturaNueva: 'ventas' };
+const VIEW_MOD = { cliente: 'clientes', producto: 'productos', proveedor: 'proveedores', oc: 'compras', conteo: 'conteo', pedido: 'pedidos', vendedor: 'vendedores', preparar: 'despachos', despacho: 'despachos', cajas: 'pos', caja: 'pos', facturaNueva: 'ventas' };
 const viewModule = (v) => v === 'menu' || v === 'app' ? null : (VIEW_MOD[v] || (PERM_MODS.includes(v) ? v : null));
 const PERM_ACTS = [['void', 'Anular facturas, notas y gastos'], ['discount', 'Autorizar descuentos mayores al permitido'], ['cashOut', 'Autorizar egresos de caja y gastos']];
 const LEVELS = [['none', 'Sin acceso'], ['view', 'Solo consulta'], ['edit', 'Completo']];
@@ -8027,6 +8069,7 @@ const DEFAULT_ROLES = [
   { id: 'cajero', name: 'Cajero', perms: mk({ inicio: 'view', clientes: 'edit', productos: 'view', pos: 'edit', ventas: 'view' }), acts: [] },
   { id: 'facturacion', name: 'Facturación', perms: mk({ inicio: 'view', clientes: 'edit', productos: 'view', pedidos: 'edit', ventas: 'edit', pos: 'edit', finanzas: 'view', reportes: 'view' }), acts: [] },
   { id: 'bodega', name: 'Bodega', perms: mk({ productos: 'view', inventario: 'edit', compras: 'view', pedidos: 'view', despachos: 'edit' }), acts: [] },
+  { id: 'auxinv', name: 'Auxiliar de inventario', aux: true, perms: { ...mk({ consulta: 'edit' }), conteo: 'edit' }, acts: [] },
   { id: 'contador', name: 'Contador', perms: mk({ inicio: 'view', clientes: 'view', proveedores: 'view', compras: 'view', ventas: 'view', finanzas: 'edit', reportes: 'view' }), acts: [] }
 ];
 /* ============================ SUCURSALES ============================
@@ -8139,25 +8182,30 @@ function sucursalForm(id) {
   };
 }
 /* ---- Límites del plan (la base de datos también los revisa) ---- */
-const PLAN_LIMITS = { basico: { companies: 1, branches: 3, usersPerBranch: 2 }, profesional: { companies: 2, branches: 5, usersPerBranch: 2 }, empresarial: { companies: 3, branches: null, usersPerBranch: null } };
+const PLAN_LIMITS = { basico: { companies: 1, branches: 3, usersPerBranch: 2, aux: 1 }, profesional: { companies: 2, branches: 5, usersPerBranch: 2, aux: 3 }, empresarial: { companies: 3, branches: null, usersPerBranch: null, aux: null } };
+function auxLimit() { const l = planLimitsNow(); if (!l || l.aux == null) return null; const extra = Number(SBX.company.extra_aux) || 0; return { free: l.aux, extra, max: l.aux + extra, planName: planOf(SBX.company.plan).name }; }
 function planLimitsNow() { if (!SBC || !SBX.company || SBX.admin) return null; const c = SBX.company; if (c.plan === 'demo' || c.status === 'trial') return null; return PLAN_LIMITS[c.plan] || null; }
 function branchLimit() { const l = planLimitsNow(); return l && l.branches ? { max: l.branches, users: l.usersPerBranch, planName: planOf(SBX.company.plan).name } : null; }
 function userLimit() { const l = planLimitsNow(); if (!l || !l.usersPerBranch) return null; return { max: l.usersPerBranch * cfgSucursales().length, per: l.usersPerBranch, planName: planOf(SBX.company.plan).name }; }
-function planLimitModal(why) {
-  const msg = encodeURIComponent(`Hola, quiero mejorar el plan de ${SBX.company ? SBX.company.name : 'mi empresa'}. ${why}`);
+function planLimitModal(why, kind) {
+  const msg = encodeURIComponent(kind === 'aux' ? `Hola, quiero contratar un auxiliar de inventario adicional para ${SBX.company ? SBX.company.name : 'mi empresa'}.` : `Hola, quiero mejorar el plan de ${SBX.company ? SBX.company.name : 'mi empresa'}. ${why}`);
   openModal(`<div class="mh"><h2>Límite de su plan</h2><button class="x" data-close>×</button></div><div class="mbody"><p style="margin-top:0">${esc(why)}</p>
-    <p class="sub">Básico: 1 empresa, 3 sucursales y 2 usuarios por sucursal. Profesional: 2 empresas, 5 sucursales por empresa y 2 usuarios por sucursal. Empresarial: 3 empresas con sucursales y usuarios sin límite.</p></div>
-    <div class="mf"><button class="btn" data-close>Cerrar</button><button class="btn" data-plans>Ver planes</button><a class="btn g" target="_blank" rel="noopener" href="https://wa.me/${SB_WA}?text=${msg}">Mejorar mi plan</a></div>`); bindClose();
+    <p class="sub">Básico: 1 empresa, 3 sucursales y 2 usuarios por sucursal. Profesional: 2 empresas, 5 sucursales por empresa y 2 usuarios por sucursal. Empresarial: 3 empresas con sucursales y usuarios sin límite. Auxiliares de inventario: 1 incluido en Básico y 3 en Profesional; adicionales a ${fmtUSD(PRICING.aux_usd)} al mes cada uno.</p></div>
+    <div class="mf"><button class="btn" data-close>Cerrar</button><button class="btn" data-plans>Ver planes</button><a class="btn g" target="_blank" rel="noopener" href="https://wa.me/${SB_WA}?text=${msg}">${kind === 'aux' ? 'Contratar auxiliar' : 'Mejorar mi plan'}</a></div>`); bindClose();
 }
 
 const cfgUsers = () => (S.config && S.config.users) || [];
-const cfgRoles = () => (S.config && S.config.roles) || DEFAULT_ROLES;
+const cfgRoles = () => { const r = (S.config && S.config.roles) || DEFAULT_ROLES; const aux = DEFAULT_ROLES.find(x => x.id === 'auxinv'); return r.some(x => x.id === 'auxinv') ? r.map(x => x.id === 'auxinv' ? aux : x) : [...r, aux]; };   // el rol de auxiliar es fijo
 const usersOn = () => cfgUsers().some(u => u.status !== 'inactive');
 const roleOf = (u) => u && (u.roleId === 'admin' ? DEFAULT_ROLES[0] : cfgRoles().find(r => r.id === u.roleId));
 function getSess() { try { return JSON.parse(LS.getItem('cc_sess') || 'null'); } catch (e) { return null; } }
 function setSess(x) { try { if (x) LS.setItem('cc_sess', JSON.stringify(x)); else LS.removeItem('cc_sess'); } catch (e) { } }
 function curUser() { const ss = getSess(); if (!ss) return null; const u = cfgUsers().find(x => x.id === ss.uid && x.status !== 'inactive'); return u && roleOf(u) ? u : null; }
-function modLevel(k, u) { if (!usersOn()) return 'edit'; u = u || curUser(); if (!u) return 'none'; const r = roleOf(u); if (!r) return 'none'; if (r.id === 'admin') return 'edit'; return (r.perms || {})[k] || 'none'; }
+function modLevel(k, u) { if (!usersOn()) return 'edit'; u = u || curUser(); if (!u) return 'none'; const r = roleOf(u); if (!r) return 'none'; if (r.id === 'admin') return 'edit'; const p = r.perms || {};
+  if (k === 'conteo') return p.conteo || p.inventario || 'none';   // conteo físico: lo hace inventario o el auxiliar
+  if (k === 'consulta' && !p.consulta) return ['productos', 'inventario', 'pos', 'ventas'].some(m => (p[m] || 'none') !== 'none') ? 'view' : 'none';
+  return p[k] || 'none'; }
+const isAuxUser = (u) => { if (!usersOn()) return false; u = u || curUser(); return !!u && u.roleId === 'auxinv'; };
 // Módulos según el plan contratado. Básico: todo menos Vendedores y su app móvil.
 // Prueba gratis, demostración y la cuenta del administrador de la plataforma ven todo.
 const PLAN_BLOCKS = { basico: ['vendedores'] };
@@ -8180,7 +8228,7 @@ function guardWrite() {
   if (isDemoCo() && !SYS_WRITE && pureView() === 'usuarios') throw new Error('En la demostración no se pueden crear usuarios ni cambiar permisos. Cree su cuenta gratis para usarlo con su equipo.');
   if (SYS_WRITE || !usersOn()) return; const v = pureView(); if (v === 'app') return;
   const u = curUser(); if (!u) throw new Error('Inicie sesión para hacer cambios.');
-  const m = viewModule(v); if (m && modLevel(m, u) !== 'edit') throw new Error('Su usuario solo puede consultar este módulo; no puede hacer cambios.');
+  const m = v === 'consulta' ? 'conteo' : viewModule(v); if (m && modLevel(m, u) !== 'edit') throw new Error('Su usuario solo puede consultar este módulo; no puede hacer cambios.');
 }
 async function sysWrite(fn) { SYS_WRITE++; try { return await fn(); } finally { SYS_WRITE--; } }
 const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
@@ -8366,10 +8414,10 @@ VIEW_FN.usuarios = (el) => {
     const rs = cfgRoles();
     body.innerHTML = `<div class="card"><div class="scroll"><table><thead><tr><th>Rol</th><th>Módulos</th><th>Autorizaciones</th><th>Usuarios</th><th></th></tr></thead><tbody>
       ${rs.map(r => { const ps = r.id === 'admin' ? PERM_MODS.map(k => [k, 'edit']) : Object.entries(r.perms || {}).filter(([, v]) => v !== 'none');
-        return `<tr><td><b>${esc(r.name)}</b>${r.id === 'admin' ? '<div class="sub">Acceso total (fijo)</div>' : ''}</td>
-        <td style="max-width:420px">${r.id === 'admin' ? 'Todos' : ps.map(([k, v]) => `<span class="pill ${v === 'edit' ? 'g' : 'n'}" style="margin:2px">${esc((MODULES.find(m => m.k === k) || { n: k }).n)}${v === 'view' ? ' · consulta' : ''}</span>`).join('') || '<span class="sub">Ninguno</span>'}</td>
+        return `<tr><td><b>${esc(r.name)}</b>${r.id === 'admin' ? '<div class="sub">Acceso total (fijo)</div>' : r.aux ? '<div class="sub">Cuenta inventario y consulta precios y existencias. No vende ni ve costos (fijo)</div>' : ''}</td>
+        <td style="max-width:420px">${r.id === 'admin' ? 'Todos' : ps.map(([k, v]) => `<span class="pill ${v === 'edit' ? 'g' : 'n'}" style="margin:2px">${esc((MODULES.find(m => m.k === k) || { n: k === 'conteo' ? 'Conteo físico' : k }).n)}${v === 'view' ? ' · consulta' : ''}</span>`).join('') || '<span class="sub">Ninguno</span>'}</td>
         <td>${(r.id === 'admin' ? PERM_ACTS.map(a => a[0]) : r.acts || []).map(a => `<div class="sub">${esc((PERM_ACTS.find(x => x[0] === a) || [, a])[1])}</div>`).join('') || '<span class="sub">—</span>'}</td>
-        <td>${cfgUsers().filter(u => u.roleId === r.id).length}</td><td style="text-align:right">${r.id === 'admin' ? '' : `<button class="btn sm" data-re="${esc(r.id)}">Editar</button>`}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+        <td>${cfgUsers().filter(u => u.roleId === r.id).length}</td><td style="text-align:right">${r.id === 'admin' || r.aux ? '' : `<button class="btn sm" data-re="${esc(r.id)}">Editar</button>`}</td></tr>`; }).join('')}</tbody></table></div></div>`;
     body.querySelectorAll('[data-re]').forEach(b => b.onclick = () => roleForm(b.dataset.re));
     const nb = $('#rNew'); if (nb) nb.onclick = () => roleForm(null);
   } else if (USR_TAB === 'activity') {
@@ -8424,9 +8472,14 @@ function userForm(id) {
     const me = curUser();
     if (me && me.id === u.id && (status === 'inactive')) return toast('No puede desactivar su propio usuario.', true);
     const branch = first || roleId === 'admin' ? '' : $('#uf_b').value;
+    const al = auxLimit();
+    if (al && status !== 'inactive' && roleId === 'auxinv') {
+      const n = cfgUsers().filter(x => x.id !== u.id && x.status !== 'inactive' && x.roleId === 'auxinv').length;
+      if (n >= al.max) return planLimitModal(`Su plan ${al.planName} incluye ${al.free} auxiliar(es) de inventario${al.extra ? ` y tiene ${al.extra} adicional(es) contratado(s)` : ''}. Cada auxiliar adicional cuesta ${fmtUSD(PRICING.aux_usd)} al mes (≈ ${L(toHnl(PRICING.aux_usd))}).`, 'aux');
+    }
     const ul = userLimit();
-    if (ul && status !== 'inactive') {
-      const bk = branch || 'principal'; const same = cfgUsers().filter(x => x.id !== u.id && x.status !== 'inactive' && (x.branch || 'principal') === bk).length;
+    if (ul && status !== 'inactive' && roleId !== 'auxinv') {
+      const bk = branch || 'principal'; const same = cfgUsers().filter(x => x.id !== u.id && x.status !== 'inactive' && x.roleId !== 'auxinv' && (x.branch || 'principal') === bk).length;
       if (same >= ul.per) return planLimitModal(`Su plan ${ul.planName} incluye ${ul.per} usuarios por sucursal y ${(cfgSucursales().find(b => b.id === bk) || { name: 'esta sucursal' }).name} ya los tiene.`);
     }
     const salt = pin ? uid() : u.pinSalt; const h = pin ? await hashPin(pin, salt) : u.pinHash;
