@@ -550,13 +550,13 @@ function fiscalWarnings(cfg) {
   return out;
 }
 // Toma el siguiente número del rango (dentro del bloqueo de numeración)
-async function takeFiscalNumber(key) {
+async function takeFiscalNumber(key, wh) {
   let out;
   await withNumberLock(async () => {
-    const cfg = clone(S.config); const fp = fiscalProblem(cfg, key); if (fp) throw new Error(fp);
-    const f = cfg[key]; const n = Number(f.next);
+    const cfg = clone(S.config); const host = fiscalHostFor(cfg, wh); const fp = fiscalProblem(host, key); if (fp) throw new Error(fp);
+    const f = host[key]; const n = Number(f.next);
     out = { number: fiscalNumber(f, n), fiscal: { cai: f.cai, from: fiscalNumber(f, f.from), to: fiscalNumber(f, f.to), deadline: f.deadline, n } };
-    cfg[key].next = n + 1; await putConfig(cfg);
+    host[key].next = n + 1; await putConfig(cfg);
   });
   return out;
 }
@@ -824,9 +824,9 @@ async function demoReset(companyId) {
 }
 /* ---- Planes y precios (cambiar aquí) ---- */
 const PLANS = [
-  { id: 'basico', name: 'Básico', price: 499, tag: 'Para empezar', features: ['1 empresa · 2 usuarios', '1 bodega', 'Punto de venta y facturación SAR', 'Inventario, clientes y cotizaciones', 'Finanzas y reportes', 'Escáner con la cámara y respaldo'] },
-  { id: 'profesional', name: 'Profesional', price: 899, tag: 'El más elegido', best: true, features: ['Todo lo del Básico', '5 usuarios con permisos', '3 bodegas', 'Módulo de vendedores: rutas, metas y comisiones', 'App móvil de vendedores (hasta 3)', 'Todo el sistema completo'] },
-  { id: 'empresarial', name: 'Empresarial', price: 1499, tag: 'Para crecer', features: ['Todo lo del Profesional', 'Usuarios y bodegas sin límite', 'Vendedores sin límite', 'Hasta 3 empresas', 'Capacitación en línea', 'Soporte prioritario'] }
+  { id: 'basico', name: 'Básico', price: 499, tag: 'Para empezar', features: ['1 empresa', '3 sucursales (incluye la principal)', '2 usuarios por sucursal: administrador y cajero', 'Inventario, cajas y CAI por sucursal', 'Punto de venta y facturación SAR', 'Clientes, cotizaciones, finanzas y reportes'] },
+  { id: 'profesional', name: 'Profesional', price: 899, tag: 'El más elegido', best: true, features: ['Todo lo del Básico', '2 empresas', '5 sucursales por empresa', '2 usuarios por sucursal', 'Módulo de vendedores: rutas, metas y comisiones', 'App móvil de vendedores (hasta 3)'] },
+  { id: 'empresarial', name: 'Empresarial', price: 1499, tag: 'Para crecer', features: ['Todo lo del Profesional', '3 empresas', 'Sucursales sin límite', 'Usuarios sin límite', 'Vendedores sin límite', 'Capacitación en línea y soporte prioritario'] }
 ];
 const PLAN_TERMS = [{ m: 1, d: 0, n: 'Mensual' }, { m: 6, d: 0.10, n: '6 meses' }, { m: 12, d: 0.20, n: '12 meses' }];
 // Precios comerciales en USD (ISV 15 % incluido) y tipo de cambio de referencia BCH: vienen de la base de datos (platform_settings);
@@ -1632,6 +1632,7 @@ async function ensureBasics() {
 
 /* ------------------------------ navegación --------------------------- */
 const ICONS = {
+  sucursales: '<path d="M3 21h18M5 21V8l7-4 7 4v13"/><path d="M9 21v-5h6v5M9 11h.01M15 11h.01"/>',
   inicio: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   pos: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/>',
   ventas: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
@@ -1688,6 +1689,7 @@ const MODULES = [
   { k: 'pos',        n: 'Punto de venta', d: 'Venta directa', ready: true },
   { k: 'finanzas',   n: 'Finanzas',       d: 'Cobros, pagos, gastos y bancos', ready: true },
   { k: 'reportes',   n: 'Reportes',       d: 'Reportes gerenciales', ready: true },
+  { k: 'sucursales', n: 'Sucursales',     d: 'Inventario, cajas, usuarios y CAI por sucursal', ready: true },
   { k: 'usuarios',   n: 'Usuarios y permisos', d: 'Accesos, roles y actividad', ready: true },
   { k: 'config',     n: 'Configuración',  d: 'Empresa y ajustes', ready: true }
 ];
@@ -1948,7 +1950,7 @@ function periodRange(key) {
 }
 const inR = (iso, a, b) => { const k = dayKey(iso); return k >= a && k < b; };
 function periodMetrics(a, b) {
-  const sales = S.sales.filter(s => s.status === 'issued' && inR(s.createdAt, a, b));
+  const sales = S.sales.filter(s => s.status === 'issued' && inR(s.createdAt, a, b) && whOkUser(s.wh));
   const total = r2(sales.reduce((x, s) => x + s.total, 0));
   const cashIn = r2(sales.reduce((x, s) => x + (s.tenders || []).filter(t => t.method !== 'credit').reduce((y, t) => y + t.amount, 0), 0)
     + S.payments.filter(p => inR(p.createdAt, a, b)).reduce((x, p) => x + p.amount, 0));
@@ -2044,7 +2046,7 @@ VIEW_FN.inicio = (el) => {
   // Últimos 7 días (barras)
   const days7 = Array.from({ length: 7 }, (_, i) => addDays(t, i - 6));
   const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-  const v7 = days7.map(k => r2(S.sales.filter(s => s.status === 'issued' && dayKey(s.createdAt) === k).reduce((a, s) => a + s.total, 0)));
+  const v7 = days7.map(k => r2(S.sales.filter(s => s.status === 'issued' && dayKey(s.createdAt) === k && whOkUser(s.wh)).reduce((a, s) => a + s.total, 0)));
   const bars = barChart(days7.map(k => `${DOW[new Date(k + 'T12:00:00Z').getUTCDay()]} ${Number(k.slice(8))}`), v7, days7.map(k => fdate(k + 'T12:00:00')));
   const al = alerts();
   // Serie temporal
@@ -2132,6 +2134,8 @@ VIEW_FN.inicio = (el) => {
     <div class="card panel"><div class="panel-h"><b>Ventas por tipo de cliente</b></div>
       ${classSegs.length ? `<div class="donut-wrap"><div class="chart">${donut(classSegs, 'Total', Lk(cur.total))}</div>${donutLegend(classSegs)}</div>` : emptyMsg('Sin ventas en el período.')}</div>
   </div>
+  ${cfgSucursales().length > 1 && !myBranch() ? `<div class="card panel" style="margin:14px 0"><div class="panel-h"><b>Ventas por sucursal</b><span class="sub">Consolidado ${L(cur.total)} · <a href="#sucursales">Sucursales</a></span></div>
+    ${hbars(cfgSucursales().map(b => ({ label: b.name, value: r2(cur.sales.filter(x => b.whs.includes(x.wh || mainWh())).reduce((a, x) => a + x.total, 0)), extra: cur.sales.filter(x => b.whs.includes(x.wh || mainWh())).length + ' documento(s)' })), '#2a78d6')}</div>` : ''}
   <div class="drow r3">
     <div class="card panel"><div class="panel-h"><b>Productos más vendidos</b><span class="sub">Por monto</span></div>
       ${topProd.length ? hbars(topProd, '#2a78d6') : emptyMsg('Sin ventas en el período.')}</div>
@@ -2182,7 +2186,8 @@ const POS = { lines: [], customerId: WALK_IN, kind: null, query: '', wh: '', cat
 const TERM_KEY = 'cc_terminal';
 const cfgTerminals = () => (S.config.terminals || []).filter(t => t.active !== false);
 function curTerminal() { const id = LS.getItem(TERM_KEY); return cfgTerminals().find(t => t.id === id) || null; }
-const posWh = () => { const t = curTerminal(); if (t && cfgWarehouses().includes(t.wh)) return t.wh; return (POS.wh && cfgWarehouses().includes(POS.wh)) ? POS.wh : (S.config.posWarehouse && cfgWarehouses().includes(S.config.posWarehouse) ? S.config.posWarehouse : mainWh()); };
+const posWh = () => { const w = posWh0(); const b = myBranch(); return b && !b.whs.includes(w) ? (myWhs()[0] || w) : w; };
+const posWh0 = () => { const t = curTerminal(); if (t && cfgWarehouses().includes(t.wh)) return t.wh; return (POS.wh && cfgWarehouses().includes(POS.wh)) ? POS.wh : (S.config.posWarehouse && cfgWarehouses().includes(S.config.posWarehouse) ? S.config.posWarehouse : mainWh()); };
 /* ---- Ventas suspendidas (en esta terminal, vencen a las 24 h) ---- */
 const HOLD_KEY = 'cc_pos_holds';
 function holds() { let a = []; try { a = JSON.parse(LS.getItem(HOLD_KEY) || '[]'); } catch (e) { a = []; } const ok = a.filter(h => Date.now() - Date.parse(h.at) < 864e5); if (ok.length !== a.length) setHolds(ok); return ok; }
@@ -2483,7 +2488,7 @@ function renderCart() {
   const addrMain = walk ? '' : custAddress(cust);
   if (POS.address == null) POS.address = addrMain ? addrMain : '';
   const addrOpts = walk ? [] : [...new Set([addrMain, 'Retira en tienda', POS.address].filter(Boolean))];
-  const fp = POS.kind === 'fiscal' ? fiscalProblem(cfg) : null;
+  const fp = POS.kind === 'fiscal' ? fiscalProblem(fiscalHostFor(cfg, posWh())) : null;
   el.innerHTML = `
     <div class="doc-switch">
       <button data-kind="internal" class="${POS.kind === 'internal' ? 'on' : ''}" ${internalOn ? '' : 'disabled'}>Comprobante interno</button>
@@ -2561,7 +2566,7 @@ function validateSale(kind, customer, lines, tenders, whArg) {
   const cfg = S.config; const W = whArg || posWh();
   if (!lines.length) return 'La venta no tiene productos.';
   if (kind === 'internal' && cfg.internalEnabled === false) return 'La venta interna está deshabilitada en Configuración.';
-  if (kind === 'fiscal') { const fp = fiscalProblem(cfg); if (fp) return fp; }
+  if (kind === 'fiscal') { const fp = fiscalProblem(fiscalHostFor(clone(cfg), W)); if (fp) return fp; }
   // Existencias (en unidad base, sumando presentaciones del mismo producto)
   if (!cfg.allowNegative) {
     const need = new Map();
@@ -2686,15 +2691,15 @@ async function createSale(kind, customerId, cartLines, tenders, cashReceived, op
   const credit = r2(tenders.filter(x => x.method === 'credit').reduce((a, x) => a + x.amount, 0));
 
   // Número: se toma con bloqueo para que dos cajas no repitan
-  let number, fiscalData = null;
+  let number, fiscalData = null; const wh = opts.wh || posWh();
   await withNumberLock(async () => {
     const cfg = clone(S.config);
     if (kind === 'fiscal') {
-      const fp = fiscalProblem(cfg); if (fp) throw new Error(fp);
-      const f = cfg.fiscal; const n = Number(f.next);
+      const host = fiscalHostFor(cfg, wh); const fp = fiscalProblem(host); if (fp) throw new Error(fp);
+      const f = host.fiscal; const n = Number(f.next);
       number = fiscalNumber(f, n);
       fiscalData = { cai: f.cai, from: fiscalNumber(f, f.from), to: fiscalNumber(f, f.to), deadline: f.deadline, n };
-      cfg.fiscal.next = n + 1;
+      host.fiscal.next = n + 1;
     } else {
       number = (cfg.internalPrefix || 'VI-') + pad(cfg.internalNext || 1, 8);
       cfg.internalNext = (cfg.internalNext || 1) + 1;
@@ -2702,9 +2707,8 @@ async function createSale(kind, customerId, cartLines, tenders, cashReceived, op
     await putConfig(cfg);
   });
 
-  const wh = opts.wh || posWh();
   const sale = {
-    id, number, kind, wh, terminal: opts.terminal || '', deliveryAddress: opts.address || '', sellerId: opts.sellerId || customer.sellerId || '', orderId: opts.orderId || null, sessionId: opts.sessionId || null, status: 'issued', createdAt, customerId: customer.id, customerName: customer.legalName || customer.name,
+    id, number, kind, wh, branch: sucursalOfWh(wh).id, terminal: opts.terminal || '', deliveryAddress: opts.address || '', sellerId: opts.sellerId || customer.sellerId || '', orderId: opts.orderId || null, sessionId: opts.sessionId || null, status: 'issued', createdAt, customerId: customer.id, customerName: customer.legalName || customer.name,
     customerRtn: customer.rtn || '', lines, subtotal: t.subtotal, tax: t.tax, total: t.total, exempt: t.exempt,
     tenders, cashReceived, change: cashReceived != null ? r2(cashReceived - tenders.filter(x => x.method === 'cash').reduce((a, x) => a + x.amount, 0)) : 0,
     paymentType: credit > 0 ? (credit < t.total ? 'mixed' : 'credit') : 'cash', balance: credit,
@@ -2714,7 +2718,7 @@ async function createSale(kind, customerId, cartLines, tenders, cashReceived, op
     bankAccountId: (tenders || []).some(t => ['card', 'transfer', 'deposit'].includes(t.method)) ? (opts.bankAccountId || S.config.posBankAccount || '') : '',
     customerPO: opts.customerPO || '', notes: opts.notes || '', currency: opts.currency === 'USD' ? 'USD' : 'HNL', rate: opts.currency === 'USD' ? Number(opts.rate) : null, origin: opts.origin || 'pos',
     costTotal, hasMissingCost: missingCost, fiscal: fiscalData,
-    company: { name: S.config.legalName || S.config.tradeName, tradeName: S.config.tradeName, rtn: S.config.rtn, address: S.config.address, phone: S.config.phone }
+    company: sucursalCompany(wh)
   };
   await put('sales', sale);
   for (const l of goods) { l.wh = wh; const mv = await moveStock(l.productId, 'out', l.qtyBase, l.gift ? 'Regalo en venta' : 'Venta', sale.number, l.unitCost, createdAt, '', { wh, customerId: customer.id, saleId: sale.id }); if (mv.lots) l.lots = mv.lots; }
@@ -3185,7 +3189,7 @@ function voidSale(id) {
 /* ============================ FACTURACIÓN ============================ */
 // Nota de crédito de una devolución: fiscal si la venta fue factura SAR, interna si fue comprobante interno
 async function creditNoteFor(sale) {
-  if (sale.kind === 'fiscal') { const r = await takeFiscalNumber('fiscalNC'); return { number: r.number, kind: 'fiscal', fiscal: r.fiscal }; }
+  if (sale.kind === 'fiscal') { const r = await takeFiscalNumber('fiscalNC', sale.wh); return { number: r.number, kind: 'fiscal', fiscal: r.fiscal }; }
   return { number: await nextNumber('creditNoteNext', S.config.creditNotePrefix || 'NCI-', 8), kind: 'internal', fiscal: null };
 }
 // Desglose de impuestos de lo devuelto (según el impuesto de cada línea vendida)
@@ -3280,7 +3284,7 @@ function noteForm(type, preSaleId) {
   const draw = () => {
     const sale = S.sales.find(x => x.id === st.sid); const max = type === 'credit' ? r2(sale.total - creditedOf(sale.id)) : null;
     const taxes = [...new Set(sale.lines.filter(l => !l.gift).map(l => l.tax))]; if (!st.tax || !taxes.includes(st.tax)) st.tax = taxes[0] || 'ISV15';
-    const fk = type === 'credit' ? 'fiscalNC' : 'fiscalND'; const fp = sale.kind === 'fiscal' ? fiscalProblem(S.config, fk) : null;
+    const fk = type === 'credit' ? 'fiscalNC' : 'fiscalND'; const fp = sale.kind === 'fiscal' ? fiscalProblem(fiscalHostFor(clone(S.config), sale.wh), fk) : null;
     const c = S.customers.get(sale.customerId) || {};
     openModal(`<div class="mh"><h2>${type === 'credit' ? 'Nota de crédito' : 'Nota de débito'}</h2><button class="x" data-close>×</button></div>
     <div class="mbody">${fp ? `<div class="banner warn">${esc(fp)}</div>` : ''}<div class="form">
@@ -3305,7 +3309,7 @@ function noteForm(type, preSaleId) {
       $('#n_ok').disabled = true;
       try {
         let num, fiscal = null;
-        if (sale.kind === 'fiscal') { const r = await takeFiscalNumber(fk); num = r.number; fiscal = r.fiscal; }
+        if (sale.kind === 'fiscal') { const r = await takeFiscalNumber(fk, sale.wh); num = r.number; fiscal = r.fiscal; }
         else num = type === 'credit' ? await nextNumber('creditNoteNext', S.config.creditNotePrefix || 'NCI-', 8) : await nextNumber('debitNoteNext', S.config.debitNotePrefix || 'NDI-', 8);
         const cs = curSession();
         const n = { id: uid(), type, number: num, kind: sale.kind, fiscal, saleId: sale.id, saleNumber: sale.number, saleDate: sale.createdAt, customerId: sale.customerId, customerName: sale.customerName, customerRtn: sale.customerRtn || '',
@@ -3327,7 +3331,7 @@ const BF = { tab: 'docs', from: '', to: '', kind: 'all', status: 'all', seller: 
 const inDays = (iso, a, b) => { const d = dayKey(iso); return (!a || d >= a) && (!b || d <= b); };
 function docsFiltered() {
   const q = BF.q.trim().toLowerCase();
-  return S.sales.filter(s => inDays(s.createdAt, BF.from, BF.to)
+  return S.sales.filter(s => inDays(s.createdAt, BF.from, BF.to) && whOkUser(s.wh)
     && (BF.kind === 'all' || s.kind === BF.kind)
     && (BF.status === 'all' || (BF.status === 'voided' ? s.status === 'voided' : BF.status === 'open' ? s.status === 'issued' && s.balance > 0 : s.status === 'issued'))
     && (!BF.seller || (s.sellerId || '') === BF.seller)
@@ -3459,7 +3463,7 @@ VIEW_FN.facturaNueva = (el) => {
   const isQ = FN.mode === 'quote';
   const custs = [...S.customers.values()].filter(c => !c.walkIn && !['inactive', 'pending'].includes(custStatus(c))).sort((a, b) => a.name.localeCompare(b.name));
   const c = S.customers.get(FN.customerId); const exo = FN.kind === 'fiscal' && exoValid(c);
-  const lines = fnPriced(); const t = cartTotals(lines); const fp = FN.kind === 'fiscal' ? fiscalProblem(S.config) : null;
+  const lines = fnPriced(); const t = cartTotals(lines); const fp = FN.kind === 'fiscal' ? fiscalProblem(fiscalHostFor(clone(S.config), FN.wh)) : null;
   if (c && !FN.due) FN.due = new Date(Date.now() + Number(c.termDays || 30) * 864e5).toISOString().slice(0, 10);
   el.innerHTML = `<div class="top"><div><h1>${isQ ? 'Nueva cotización' : 'Nueva factura'}</h1><div class="sub">${isQ ? 'Cotización para cliente registrado o prospecto. No descarga inventario.' : 'Factura desde la oficina: crédito o contado, con vendedor, orden de compra y observaciones.'}</div></div><a class="btn" href="#ventas">Volver</a></div>
   ${FN.fromQuote ? `<div class="banner info">Facturando la cotización ${esc((S.quotes.find(q => q.id === FN.fromQuote) || {}).number || '')}. Los precios se recalculan con los de hoy${Math.abs(cartTotals(fnPriced()).total - (FN.quoteTotal || 0)) > 0.004 ? ` (la cotización decía ${L(FN.quoteTotal)})` : ''}.</div>` : ''}
@@ -3877,9 +3881,9 @@ const REPS = [['diarias', 'Ventas diarias', 'Ventas por fecha'], ['vendedor', 'V
   ['agotados', 'Productos agotados', 'Necesidades de compra'], ['cxc', 'Cuentas por cobrar', 'Deudas de clientes'], ['cxp', 'Cuentas por pagar', 'Deudas a proveedores'],
   ['comisiones', 'Comisiones', 'Pagos a vendedores'], ['caja', 'Caja', 'Ingresos y diferencias'], ['compras', 'Compras', 'Abastecimiento']];
 const RF = { rep: 'diarias', from: '', to: '', seller: '', customer: '', cat: '', wh: '', branch: '', open: '' };
-const branchOf = (wh) => (S.config.branches || {})[wh] || 'Principal';
-const branchesList = () => [...new Set(cfgWarehouses().map(branchOf))].sort();
-const whOk = (wh) => (!RF.wh || wh === RF.wh) && (!RF.branch || branchOf(wh || mainWh()) === RF.branch);
+const branchOf = (wh) => sucursalOfWh(wh).name;
+const branchesList = () => cfgSucursales().map(x => x.name);
+const whOk = (wh) => whOkUser(wh) && (!RF.wh || wh === RF.wh) && (!RF.branch || branchOf(wh || mainWh()) === RF.branch);
 const dateOk = (iso) => { const d = dayKey(iso); return (!RF.from || d >= RF.from) && (!RF.to || d <= RF.to); };
 const catOf = (pid) => ((S.products.get(pid) || {}).category) || 'Sin categoría';
 // Ventas del período con todos los filtros; cada línea con su costo y utilidad (las devoluciones restan)
@@ -4030,7 +4034,7 @@ VIEW_FN.reportes = (el) => {
   el.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => { RF.rep = b.dataset.rp; RF.open = ''; render(); });
   [['rf_f', 'from'], ['rf_t', 'to'], ['rf_s', 'seller'], ['rf_c', 'customer'], ['rf_k', 'cat'], ['rf_w', 'wh'], ['rf_b', 'branch']].forEach(([i, k]) => { $('#' + i).onchange = (e) => { RF[k] = e.target.value; render(); }; });
   el.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => { RF.open = RF.open === b.dataset.rc ? '' : b.dataset.rc; render(); });
-  $('#rpP').onclick = () => printAs('pr-rep'); $('#rpBr').onclick = branchDialog;
+  $('#rpP').onclick = () => printAs('pr-rep'); $('#rpBr').onclick = () => { location.hash = '#sucursales'; };
   $('#rpX').onclick = () => { const rows = [[meta[1] + ' · ' + (S.config.tradeName || '')], [['inventario', 'agotados', 'cxc', 'cxp'].includes(RF.rep) ? 'Al ' + today() : `Del ${RF.from} al ${RF.to}`], [],
     ...R.kpis.map(([n, v]) => [n, String(v)]), [], R.head, ...R.rows.map(r => r.map(cellTxt)), ...(R.foot ? [R.foot] : []), ...(R.detail ? [[], [R.detail.title], R.detail.head, ...R.detail.rows.map(r => r.map(cellTxt))] : [])];
     saveXlsx(`reporte-${RF.rep}-${today()}.xlsx`, meta[1].slice(0, 30), rows); };
@@ -4039,14 +4043,6 @@ function filtTxt() { const f = REP_FILTERS[RF.rep]; const p = [];
   if (RF.seller && f.includes('s')) p.push('vendedor ' + sellerName(RF.seller)); if (RF.customer && (f.includes('cc') || f.startsWith('sc'))) p.push('cliente ' + ((S.customers.get(RF.customer) || {}).name || ''));
   if (RF.cat && (f.includes('cw') || f.startsWith('cwb'))) p.push('categoría ' + RF.cat); if (RF.wh && f.includes('w')) p.push('bodega ' + RF.wh); if (RF.branch && f.includes('b')) p.push('sucursal ' + RF.branch);
   return p.length ? ' · ' + p.join(' · ') : ''; }
-function branchDialog() {
-  const br = S.config.branches || {};
-  openModal(`<div class="mh"><h2>Sucursales</h2><button class="x" data-close>×</button></div><div class="mbody"><p class="sub" style="margin-top:0">Indique a qué sucursal pertenece cada bodega. Los reportes filtran por sucursal sumando sus bodegas.</p>
-    <div class="form">${cfgWarehouses().map((w, i) => `<div><label class="f">${esc(w)}</label><input class="in" data-brw="${i}" value="${esc(br[w] || 'Principal')}" list="brL"></div>`).join('')}</div><datalist id="brL">${branchesList().map(b => `<option>${esc(b)}</option>`).join('')}</datalist></div>
-    <div class="mf"><button class="btn" data-close>Cancelar</button><button class="btn p" id="brOk">Guardar</button></div>`, true);
-  bindClose();
-  $('#brOk').onclick = async () => { const cfg = clone(S.config); cfg.branches = {}; cfgWarehouses().forEach((w, i) => { cfg.branches[w] = ($(`[data-brw="${i}"]`).value.trim() || 'Principal'); }); await putConfig(cfg); RF.branch = ''; closeModal(); toast('Sucursales guardadas'); render(); };
-}
 
 /* =============================== PRODUCTOS =========================== */
 const DEFAULT_UNITS = ['Unidad', 'Paquete', 'Docena', 'Caja', 'Fardo', 'Saco', 'Kilogramo', 'Libra', 'Litro', 'Galón', 'Metro', 'Botella', 'Bolsa'];
@@ -4680,10 +4676,11 @@ function stockState(p) {
   if (p.maxStock !== '' && p.maxStock != null && st > Number(p.maxStock)) return ['Sobre máximo', 'b'];
   return ['Normal', 'g'];
 }
-const whSelect = (id, val, all) => `<select class="in" id="${id}" style="width:auto">${all ? `<option value="">${all}</option>` : ''}${cfgWarehouses().map(w => `<option ${w === val ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>`;
+const whSelect = (id, val, all) => `<select class="in" id="${id}" style="width:auto">${all && !myBranch() ? `<option value="">${all}</option>` : ''}${myWhs().map(w => `<option ${w === val ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>`;
 
 let invTab = 'gen', invQ = '', invF = { cat: '', state: '', wh: '', mwh: '', from: '', to: '', type: '' }, kardexPid = '', kardexWh = '', expDays = 30;
 VIEW_FN.inventario = (el) => {
+  if (myBranch()) { const W = myWhs(); if (!W.includes(invF.mwh)) invF.mwh = W[0] || ''; if (!W.includes(invF.wh)) invF.wh = W[0] || ''; if (!W.includes(kardexWh)) kardexWh = W[0] || ''; }
   const goods = goodsList(); const t = today();
   const value = r2(goods.reduce((a, p) => { const c = effectiveCost(p); return a + (c == null ? 0 : Math.max(0, Number(p.stock || 0)) * c); }, 0));
   const noCost = goods.filter(p => effectiveCost(p) == null && Number(p.stock || 0) > 0).length;
@@ -4733,7 +4730,7 @@ function invGeneral(body) {
 
 /* ---------- Existencias por bodega ---------- */
 function invByWh(body) {
-  const whs = cfgWarehouses(); if (!invF.wh || !whs.includes(invF.wh)) invF.wh = whs[0];
+  const whs = myWhs(); if (!invF.wh || !whs.includes(invF.wh)) invF.wh = whs[0];
   const goods = goodsList();
   const sum = (w) => { let v = 0, n = 0; goods.forEach(p => { const q = whStock(p, w); const c = effectiveCost(p); if (q > 0) n++; if (c != null && q > 0) v += q * c; }); return { v: r2(v), n }; };
   const list = goods.filter(p => whStock(p, invF.wh) !== 0 || reservedOf(p.id, invF.wh) > 0);
@@ -4937,7 +4934,7 @@ function customerReturnForm(preSaleId, mode) {
       if (!take.length) return toast('Escriba la cantidad devuelta.', true);
       for (const { l, q } of take) if (q > l.qty - (l.returned || 0) + 1e-9) return toast(`De "${l.name}" solo se pueden devolver ${qfmt(l.qty - (l.returned || 0))}.`, true);
       if (st.reason === 'Otro' && st.note.length < 3) return toast('Escriba el detalle del motivo.', true);
-      if (s.kind === 'fiscal') { const fp = fiscalProblem(S.config, 'fiscalNC'); if (fp) return toast('No se puede emitir la nota de crédito fiscal: ' + fp, true); }
+      if (s.kind === 'fiscal') { const fp = fiscalProblem(fiscalHostFor(clone(S.config), s.wh), 'fiscalNC'); if (fp) return toast('No se puede emitir la nota de crédito fiscal: ' + fp, true); }
       $('#c_ok').disabled = true;
       try {
         const n = await nextNumber('custReturnNext', 'DVC-', 6); const at = nowIso();
@@ -7187,7 +7184,7 @@ function openCashForm() {
     const busy = S.cashSessions.find(c => c.status === 'open' && c.register.toLowerCase() === reg.toLowerCase());
     if (busy) return confirmBox(`${busy.register} ya está abierta`, `La abrió ${esc(busy.cashier)} el ${fdt(busy.openedAt)} (${esc(busy.number)}), en este u otro equipo. Puede continuar esa misma caja aquí, para seguir vendiendo o para cerrarla con su arqueo. Si quiere una caja nueva, cambie el nombre (por ejemplo Caja 2).`, 'Continuar esa caja aquí', () => resumeCash(busy.id));
     $('#ocOk').disabled = true;
-    try { const cs = { id: uid(), number: await nextNumber('cashNext', 'CJ-', 6), cashier: name, register: reg, openingFund: r2(f), openedAt: nowIso(), status: 'open', moves: [], counts: [], createdAt: nowIso() };
+    try { const cs = { id: uid(), number: await nextNumber('cashNext', 'CJ-', 6), cashier: name, register: reg, wh: posWh(), branch: sucursalOfWh(posWh()).id, openingFund: r2(f), openedAt: nowIso(), status: 'open', moves: [], counts: [], createdAt: nowIso() };
       await put('cashSessions', cs); LS.setItem(CASH_KEY, cs.id);
       if (S.config.lastCashier !== name) { const cfg = clone(S.config); cfg.lastCashier = name; await putConfig(cfg); }
       closeModal(); toast(`Caja abierta (${cs.number})`); render(); } catch (e) { toast(e.message, true); $('#ocOk').disabled = false; }
@@ -7253,7 +7250,7 @@ function countForm(sid, closing) {
   };
 }
 VIEW_FN.cajas = (el) => {
-  const list = S.cashSessions.slice().sort((a, b) => b.openedAt.localeCompare(a.openedAt));
+  const list = S.cashSessions.filter(c => whOkUser(c.wh)).slice().sort((a, b) => b.openedAt.localeCompare(a.openedAt));
   el.innerHTML = `<div style="margin-bottom:10px"><a href="#pos" class="muted" style="text-decoration:none;font-weight:600">← Punto de venta</a></div><div class="top"><div><h1>Historial de cajas</h1><div class="sub">Sesiones de cada cajero, arqueos y cierres</div></div></div>
   <div class="card">${list.length ? `<div class="scroll"><table><thead><tr><th>Sesión</th><th>Caja</th><th>Cajero</th><th>Apertura</th><th>Cierre</th><th class="num">Ventas</th><th class="num">Esperado</th><th class="num">Contado</th><th class="num">Diferencia</th></tr></thead><tbody>
     ${list.map(c => { const s = c.status === 'open' ? sessionSummary(c) : null; return `<tr class="click" data-cj="${c.id}"><td><b>${esc(c.number)}</b> ${c.status === 'open' ? '<span class="pill g">Abierta</span>' : ''}</td><td>${esc(c.register)}</td><td>${esc(c.cashier)}</td><td>${fdt(c.openedAt)}</td><td>${c.closedAt ? fdt(c.closedAt) : '—'}</td>
@@ -8032,6 +8029,127 @@ const DEFAULT_ROLES = [
   { id: 'bodega', name: 'Bodega', perms: mk({ productos: 'view', inventario: 'edit', compras: 'view', pedidos: 'view', despachos: 'edit' }), acts: [] },
   { id: 'contador', name: 'Contador', perms: mk({ inicio: 'view', clientes: 'view', proveedores: 'view', compras: 'view', ventas: 'view', finanzas: 'edit', reportes: 'view' }), acts: [] }
 ];
+/* ============================ SUCURSALES ============================
+   Cada sucursal agrupa una o varias bodegas (su inventario), sus cajas y terminales, y tiene su propio CAI y numeración SAR
+   (establecimiento 001, 002…). La sucursal principal usa la facturación de Configuración, así los datos existentes no cambian.
+   config.sucursales = [{ id, name, address, phone, whs: [bodegas], fiscal: { fiscal, fiscalNC, fiscalND } }] */
+function cfgSucursales(cfg) {
+  const c = cfg || S.config || {}; const whs = c.warehouses || ['Bodega principal'];
+  if (Array.isArray(c.sucursales) && c.sucursales.length) {
+    const list = c.sucursales.map(x => ({ ...x, whs: (x.whs || []).filter(w => whs.includes(w)) }));
+    const owned = new Set(list.flatMap(x => x.whs)); const loose = whs.filter(w => !owned.has(w));   // bodegas nuevas sin asignar → principal
+    if (loose.length) list[0] = { ...list[0], whs: [...list[0].whs, ...loose] };
+    return list;
+  }
+  const map = c.branches && !Array.isArray(c.branches) ? c.branches : {};   // mapa antiguo bodega → nombre de sucursal (reportes)
+  const names = []; whs.forEach(w => { const n = map[w] || 'Principal'; if (!names.includes(n)) names.push(n); });
+  return names.map((n, i) => ({ id: i === 0 ? 'principal' : 'suc-' + n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), name: i === 0 && n === 'Principal' ? 'Principal' : n,
+    address: i === 0 ? c.address || '' : '', phone: i === 0 ? c.phone || '' : '', whs: whs.filter(w => (map[w] || 'Principal') === n), fiscal: {} }));
+}
+const sucursalOfWh = (wh, cfg) => { const l = cfgSucursales(cfg); const w = wh || ((cfg || S.config || {}).warehouses || ['Bodega principal'])[0]; return l.find(x => x.whs.includes(w)) || l[0]; };
+// Dónde vive la facturación de una bodega: la principal en la raíz de la configuración; las demás dentro de su sucursal.
+function fiscalHostFor(cfg, wh) {
+  const s = sucursalOfWh(wh, cfg); if (!s || s.id === 'principal' || !Array.isArray(cfg.sucursales)) return cfg;
+  const x = cfg.sucursales.find(y => y.id === s.id); if (!x) return cfg; x.fiscal = x.fiscal || {}; return x.fiscal;
+}
+function sucursalCompany(wh) {   // datos de la empresa impresos en el documento: la sucursal pone su dirección y teléfono
+  const c = S.config; const s = sucursalOfWh(wh); const base = { name: c.legalName || c.tradeName, tradeName: c.tradeName, rtn: c.rtn, address: c.address, phone: c.phone };
+  if (!s || s.id === 'principal') return base;
+  return { ...base, address: `${/^sucursal/i.test(s.name) ? '' : 'Sucursal '}${s.name}${s.address ? ' · ' + s.address : ''}`, phone: s.phone || c.phone, branch: s.name };
+}
+// Usuario limitado a una sucursal (cajero o administrador de sucursal). El administrador general y el dueño ven todas.
+function myBranch() { if (!usersOn()) return null; const u = curUser(); if (!u || isAdminUser(u) || !u.branch) return null; return cfgSucursales().find(x => x.id === u.branch) || null; }
+const whOkUser = (wh) => { const b = myBranch(); return !b || b.whs.includes(wh || mainWh()); };
+const myWhs = () => { const b = myBranch(); return b ? cfgWarehouses().filter(w => b.whs.includes(w)) : cfgWarehouses(); };
+
+function sucFiscalForm(k, g) {
+  g = g || {}; const p = 'sf_' + k + '_';
+  return `<div class="sec">${FISCAL_DOCS[k].name} SAR${k === 'fiscal' ? '' : ' (opcional)'}</div><div class="form">
+    <div style="grid-column:1/-1"><label class="f">CAI</label><input class="in" id="${p}cai" value="${esc(g.cai || '')}" placeholder="Clave de autorización de impresión de esta sucursal"></div>
+    <div><label class="f">Establecimiento</label><input class="in" id="${p}est" value="${esc(g.est || '')}" maxlength="3" inputmode="numeric" placeholder="002"></div>
+    <div><label class="f">Punto de emisión</label><input class="in" id="${p}pt" value="${esc(g.point || '001')}" maxlength="3" inputmode="numeric"></div>
+    <div><label class="f">Tipo de documento</label><input class="in" id="${p}dt" value="${esc(g.docType || FISCAL_DOCS[k].defType)}" maxlength="2" inputmode="numeric"></div>
+    <div><label class="f">Rango desde</label><input class="in" id="${p}from" value="${esc(g.from || 1)}" inputmode="numeric"></div>
+    <div><label class="f">Rango hasta</label><input class="in" id="${p}to" value="${esc(g.to || 0)}" inputmode="numeric"></div>
+    <div><label class="f">Siguiente número</label><input class="in" id="${p}next" value="${esc(g.next || 1)}" inputmode="numeric"></div>
+    <div><label class="f">Fecha límite de emisión</label><input class="in" type="date" id="${p}dl" value="${esc(g.deadline || '')}"></div></div>`;
+}
+function readSucFiscal(k, old) {
+  const p = '#sf_' + k + '_'; const g = { cai: $(p + 'cai').value.trim(), est: $(p + 'est').value.trim(), point: $(p + 'pt').value.trim(), docType: $(p + 'dt').value.trim(),
+    from: parseInt($(p + 'from').value, 10) || 1, to: parseInt($(p + 'to').value, 10) || 0, next: parseInt($(p + 'next').value, 10) || 1, deadline: $(p + 'dl').value };
+  if (!g.cai) return { g: null };
+  if (!/^\d{3}$/.test(g.est) || !/^\d{3}$/.test(g.point) || !/^\d{2}$/.test(g.docType)) return { err: `${FISCAL_DOCS[k].name}: establecimiento y punto llevan 3 dígitos; tipo de documento, 2.` };
+  if (g.to < g.from || g.next < g.from || g.next > g.to + 1) return { err: `${FISCAL_DOCS[k].name}: revise el rango (desde ≤ siguiente ≤ hasta).` };
+  if (!g.deadline) return { err: `${FISCAL_DOCS[k].name}: falta la fecha límite de emisión.` };
+  const used = [...S.sales.filter(s => s.fiscal && s.fiscal.cai === g.cai).map(s => s.fiscal.n), ...S.notes.filter(x => x.fiscal && x.fiscal.cai === g.cai).map(x => x.fiscal.n)];
+  if (used.length && g.next <= Math.max(...used)) return { err: `${FISCAL_DOCS[k].name}: el número ${Math.max(...used)} de ese CAI ya fue usado; el siguiente debe ser mayor.` };
+  return { g };
+}
+VIEW_FN.sucursales = (el) => {
+  const list = cfgSucursales(); const lim = branchLimit();
+  el.innerHTML = `<div class="top"><div><h1>Sucursales</h1><div class="sub">Cada sucursal con su inventario, sus cajas, sus usuarios y su propia facturación SAR</div></div>
+    <button class="btn p" id="sbNew">+ Agregar sucursal</button></div>
+    ${lim ? `<div class="banner info">Su plan ${esc(lim.planName)} incluye hasta <b>${lim.max} sucursales</b> y <b>${lim.users} usuarios por sucursal</b>. Usa ${list.length} de ${lim.max}.</div>` : ''}
+    <div class="card"><div class="scroll"><table><thead><tr><th>Sucursal</th><th>Bodegas (inventario)</th><th>Facturación SAR</th><th class="num">Usuarios</th><th class="num">Ventas del mes</th><th></th></tr></thead><tbody>
+    ${list.map(b => { const host = b.id === 'principal' ? S.config : (b.fiscal || {}); const f = host.fiscal; const fp = f && f.cai ? fiscalProblem(host) : null;
+      const users = cfgUsers().filter(u => u.status !== 'inactive' && u.branch === b.id).length; const m = today().slice(0, 7);
+      const sales = r2(S.sales.filter(s => s.status === 'issued' && b.whs.includes(s.wh || mainWh()) && dayKey(s.createdAt).slice(0, 7) === m).reduce((a, s) => a + s.total, 0));
+      return `<tr><td><b>${esc(b.name)}</b>${b.id === 'principal' ? ' <span class="pill b">Principal</span>' : ''}<div class="sub">${esc([b.address, b.phone].filter(Boolean).join(' · '))}</div></td>
+        <td>${b.whs.map(esc).join(', ') || '<span class="sub">Sin bodega</span>'}</td>
+        <td>${f && f.cai ? (fp ? `<span class="pill r">${esc(fp)}</span>` : `<span class="pill g">CAI activo</span><div class="sub">Establecimiento ${esc(f.est)} · siguiente ${esc(fiscalNumber(f, f.next))}</div>`) : '<span class="sub">Sin CAI (solo comprobante interno)</span>'}</td>
+        <td class="num">${users}</td><td class="num">${L(sales)}</td><td><button class="btn sm" data-sb="${esc(b.id)}">Editar</button></td></tr>`; }).join('')}
+    </tbody></table></div></div>
+    <p class="sub">La sucursal principal usa la facturación de <a href="#config">Configuración</a>. Cada usuario se asigna a su sucursal en <a href="#usuarios">Usuarios y permisos</a>; el administrador general ve todas.</p>`;
+  $('#sbNew').onclick = () => { if (lim && list.length >= lim.max) return planLimitModal(`Su plan ${lim.planName} incluye hasta ${lim.max} sucursales.`); sucursalForm(null); };
+  el.querySelectorAll('[data-sb]').forEach(b => b.onclick = () => sucursalForm(b.dataset.sb));
+};
+function sucursalForm(id) {
+  const list = cfgSucursales(); const ex = id ? list.find(x => x.id === id) : null; const isMain = ex && ex.id === 'principal';
+  const s = ex ? clone(ex) : { id: 'suc-' + uid().slice(0, 8), name: '', address: '', phone: '', whs: [], fiscal: {} };
+  const otherWh = new Set(list.filter(x => x.id !== s.id).flatMap(x => x.whs));
+  const nextEst = pad(Math.max(1, ...list.map(x => Number(((x.id === 'principal' ? S.config.fiscal : (x.fiscal || {}).fiscal) || {}).est) || 0)) + 1, 3);
+  openModal(`<div class="mh"><h2>${ex ? (/^sucursal/i.test(s.name) ? '' : 'Sucursal ') + esc(s.name) : 'Nueva sucursal'}</h2><button class="x" data-close>×</button></div><div class="mbody">
+    <div class="form"><div><label class="f">Nombre *</label><input class="in" id="sb_n" value="${esc(s.name)}" placeholder="Ej.: Sucursal Centro"></div><div><label class="f">Teléfono</label><input class="in" id="sb_p" value="${esc(s.phone || '')}"></div>
+      <div style="grid-column:1/-1"><label class="f">Dirección</label><input class="in" id="sb_a" value="${esc(s.address || '')}"></div></div>
+    <div class="sec">Bodegas de esta sucursal (su inventario)</div>
+    <div class="row" style="gap:12px;flex-wrap:wrap">${cfgWarehouses().filter(w => isMain || w !== mainWh()).map(w => { const own = !s.whs.includes(w) && otherWh.has(w) ? list.find(x => x.whs.includes(w)) : null; return `<label class="chk"><input type="checkbox" data-sbw="${esc(w)}" ${s.whs.includes(w) ? 'checked' : ''}> ${esc(w)}${own ? ` <span class="sub">(hoy en ${esc(own.name)}; al marcarla se mueve aquí)</span>` : ''}</label>`; }).join('') || '<span class="sub">Cree una bodega nueva para esta sucursal.</span>'}</div>
+    ${isMain ? '' : `<div class="form" style="margin-top:8px"><div><label class="f">Crear bodega nueva para esta sucursal</label><input class="in" id="sb_nw" placeholder="${ex ? '' : 'Ej.: Bodega Centro'}"></div></div>`}
+    ${isMain ? '<p class="sub">La facturación SAR de la sucursal principal está en <a href="#config">Configuración</a>.</p>' : ['fiscal', 'fiscalNC', 'fiscalND'].map(k => sucFiscalForm(k, (s.fiscal || {})[k] || (k === 'fiscal' && !ex ? { est: nextEst } : null))).join('') + '<p class="sub">Copie los datos exactamente como aparecen en la autorización del SAR de este establecimiento.</p>'}
+  </div><div class="mf"><button class="btn" data-close>Cancelar</button><button class="btn p" id="sb_ok">Guardar sucursal</button></div>`, 'wide');
+  bindClose();
+  $('#sb_ok').onclick = async () => {
+    const name = $('#sb_n').value.trim(); if (name.length < 2) return toast('Escriba el nombre de la sucursal.', true);
+    if (list.some(x => x.id !== s.id && x.name.toLowerCase() === name.toLowerCase())) return toast('Ya existe una sucursal con ese nombre.', true);
+    let whs = [...document.querySelectorAll('#modal [data-sbw]')].filter(c => c.checked).map(c => c.dataset.sbw);
+    const nw = $('#sb_nw') ? $('#sb_nw').value.trim() : '';
+    if (nw) { if (cfgWarehouses().some(w => w.toLowerCase() === nw.toLowerCase())) return toast('Ya existe una bodega con ese nombre; márquela en la lista.', true); whs.push(nw); }
+    if (!whs.length) return toast('La sucursal necesita al menos una bodega para su inventario.', true);
+    if (isMain && !whs.includes(mainWh())) return toast(`La sucursal principal debe conservar la bodega ${mainWh()}.`, true);
+    const fiscal = { ...(s.fiscal || {}) };
+    if (!isMain) for (const k of ['fiscal', 'fiscalNC', 'fiscalND']) { const r = readSucFiscal(k); if (r.err) return toast(r.err, true); if (r.g) fiscal[k] = { ...((s.fiscal || {})[k] || {}), ...r.g }; else delete fiscal[k]; }
+    const lim = branchLimit(); if (!ex && lim && list.length >= lim.max) return planLimitModal(`Su plan ${lim.planName} incluye hasta ${lim.max} sucursales.`);
+    try {
+      const cfg = clone(S.config); const cur = cfgSucursales(cfg).map(x => ({ ...x, whs: x.whs.filter(w => !whs.includes(w) || x.id === s.id) }));
+      if (nw) cfg.warehouses = [...(cfg.warehouses || ['Bodega principal']), nw];
+      const rec = { id: s.id, name, address: $('#sb_a').value.trim(), phone: $('#sb_p').value.trim(), whs, fiscal: isMain ? {} : fiscal };
+      const i = cur.findIndex(x => x.id === s.id); if (i >= 0) cur[i] = rec; else cur.push(rec);
+      cfg.sucursales = cur; cfg.branches = {}; cur.forEach(x => x.whs.forEach(w => { cfg.branches[w] = x.name; }));   // mantiene el filtro de reportes
+      await putConfig(cfg); closeModal(); toast('Sucursal guardada'); render();
+    } catch (e) { toast(e.message, true); }
+  };
+}
+/* ---- Límites del plan (la base de datos también los revisa) ---- */
+const PLAN_LIMITS = { basico: { companies: 1, branches: 3, usersPerBranch: 2 }, profesional: { companies: 2, branches: 5, usersPerBranch: 2 }, empresarial: { companies: 3, branches: null, usersPerBranch: null } };
+function planLimitsNow() { if (!SBC || !SBX.company || SBX.admin) return null; const c = SBX.company; if (c.plan === 'demo' || c.status === 'trial') return null; return PLAN_LIMITS[c.plan] || null; }
+function branchLimit() { const l = planLimitsNow(); return l && l.branches ? { max: l.branches, users: l.usersPerBranch, planName: planOf(SBX.company.plan).name } : null; }
+function userLimit() { const l = planLimitsNow(); if (!l || !l.usersPerBranch) return null; return { max: l.usersPerBranch * cfgSucursales().length, per: l.usersPerBranch, planName: planOf(SBX.company.plan).name }; }
+function planLimitModal(why) {
+  const msg = encodeURIComponent(`Hola, quiero mejorar el plan de ${SBX.company ? SBX.company.name : 'mi empresa'}. ${why}`);
+  openModal(`<div class="mh"><h2>Límite de su plan</h2><button class="x" data-close>×</button></div><div class="mbody"><p style="margin-top:0">${esc(why)}</p>
+    <p class="sub">Básico: 1 empresa, 3 sucursales y 2 usuarios por sucursal. Profesional: 2 empresas, 5 sucursales por empresa y 2 usuarios por sucursal. Empresarial: 3 empresas con sucursales y usuarios sin límite.</p></div>
+    <div class="mf"><button class="btn" data-close>Cerrar</button><button class="btn" data-plans>Ver planes</button><a class="btn g" target="_blank" rel="noopener" href="https://wa.me/${SB_WA}?text=${msg}">Mejorar mi plan</a></div>`); bindClose();
+}
+
 const cfgUsers = () => (S.config && S.config.users) || [];
 const cfgRoles = () => (S.config && S.config.roles) || DEFAULT_ROLES;
 const usersOn = () => cfgUsers().some(u => u.status !== 'inactive');
@@ -8288,6 +8406,7 @@ function userForm(id) {
     <div><label class="f">Nombre completo *</label><input class="in" id="uf_n" value="${esc(u.name)}" autofocus></div>
     <div><label class="f">Teléfono</label><input class="in" id="uf_p" value="${esc(u.phone || '')}" inputmode="tel"></div>
     <div><label class="f">Rol *</label><select class="in" id="uf_r" ${first ? 'disabled' : ''}>${rs.map(r => `<option value="${esc(r.id)}" ${u.roleId === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>
+    <div><label class="f">Sucursal</label><select class="in" id="uf_b" ${first ? 'disabled' : ''}><option value="">Todas (acceso general)</option>${cfgSucursales().map(b => `<option value="${esc(b.id)}" ${u.branch === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
     <div><label class="f">Estado</label><select class="in" id="uf_s" ${first ? 'disabled' : ''}><option value="active" ${u.status !== 'inactive' ? 'selected' : ''}>Activo</option><option value="inactive" ${u.status === 'inactive' ? 'selected' : ''}>Inactivo (no puede entrar)</option></select></div>
     <div><label class="f">${ex ? 'PIN nuevo (deje vacío para mantenerlo)' : 'PIN (4 a 6 números) *'}</label><input class="in" id="uf_pin" type="password" inputmode="numeric" autocomplete="new-password"></div>
     <div><label class="f">Repita el PIN</label><input class="in" id="uf_pin2" type="password" inputmode="numeric" autocomplete="new-password"></div>
@@ -8304,9 +8423,15 @@ function userForm(id) {
     if (ex && ex.roleId === 'admin' && (roleId !== 'admin' || status === 'inactive') && !admins.length) return toast('Debe quedar al menos un administrador activo.', true);
     const me = curUser();
     if (me && me.id === u.id && (status === 'inactive')) return toast('No puede desactivar su propio usuario.', true);
+    const branch = first || roleId === 'admin' ? '' : $('#uf_b').value;
+    const ul = userLimit();
+    if (ul && status !== 'inactive') {
+      const bk = branch || 'principal'; const same = cfgUsers().filter(x => x.id !== u.id && x.status !== 'inactive' && (x.branch || 'principal') === bk).length;
+      if (same >= ul.per) return planLimitModal(`Su plan ${ul.planName} incluye ${ul.per} usuarios por sucursal y ${(cfgSucursales().find(b => b.id === bk) || { name: 'esta sucursal' }).name} ya los tiene.`);
+    }
     const salt = pin ? uid() : u.pinSalt; const h = pin ? await hashPin(pin, salt) : u.pinHash;
     let code = null, csalt = null, ch = null; if (first) { code = newRecoveryCode(); csalt = uid(); ch = await hashPin(code, csalt); }
-    const rec = { ...u, name, phone: $('#uf_p').value.trim(), roleId, status, pinSalt: salt, pinHash: h, updatedAt: nowIso(), createdAt: u.createdAt || nowIso() };
+    const rec = { ...u, name, phone: $('#uf_p').value.trim(), roleId, status, branch, pinSalt: salt, pinHash: h, updatedAt: nowIso(), createdAt: u.createdAt || nowIso() };
     try {
       await saveUsersCfg(c => { const i = c.users.findIndex(x => x.id === rec.id); if (i >= 0) c.users[i] = rec; else c.users.push(rec); if (first) { c.recoverySalt = csalt; c.recoveryHash = ch; } });
       if (first) { setSess({ uid: rec.id, at: Date.now() }); auditLog('Creó el administrador y activó los usuarios', rec); }
